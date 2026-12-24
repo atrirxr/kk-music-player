@@ -1,6 +1,6 @@
 # kk player
 
-一个基于 Kotlin 的 Android 音乐播放器，基于 [shahadot786/android-music-player](https://github.com/shahadot786/android-music-player) 二次开发，支持本地音乐与 WebDAV 云音乐播放。采用 Material 3 设计，搭载 ExoPlayer / Media3 播放引擎，提供后台播放、商籁（Sonnet）动态歌词 PV 与液态玻璃界面。
+一个基于 Kotlin 的 Android 音乐播放器，支持本地音乐与 WebDAV 云音乐播放。采用 Material 3 设计，搭载 ExoPlayer / Media3 播放引擎，提供后台播放、商籁（Sonnet）动态歌词 PV 与液态玻璃界面。
 
 - 仓库：[atrirxr/kk-music-player](https://github.com/atrirxr/kk-music-player)
 - 下载：[最新 Release](https://github.com/atrirxr/kk-music-player/releases/latest)
