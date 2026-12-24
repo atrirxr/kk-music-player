@@ -1,109 +1,128 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
 
-    <!-- ====== 登录面板 ====== -->
+    <!-- 登录面板 -->
     <ScrollView
         android:id="@+id/loginPanel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipToPadding="false"
         android:visibility="visible">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="32dp"
-            android:paddingTop="80dp">
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="128dp">
 
-            <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:src="@drawable/ic_cloud_24"
-                android:tint="@color/nav_selected"
-                android:alpha="0.8" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:text="@string/cloud_title"
-                android:textColor="@color/nav_selected"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/urlLayout"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                android:hint="@string/cloud_server_url"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                android:layout_marginTop="72dp"
+                android:background="@drawable/glass_card_bg"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etServerUrl"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/urlLayout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textUri"
-                    android:text="http://"
-                    android:hint="http://192.168.1.100:5244/dav" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:hint="@string/cloud_server_url"
+                    android:textColorHint="@color/glass_on_surface_secondary"
+                    app:boxStrokeColor="@color/glass_accent"
+                    app:hintTextColor="@color/glass_accent">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/usernameLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/cloud_username"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etServerUrl"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="http://192.168.1.100:5244/dav"
+                        android:inputType="textUri"
+                        android:text="http://"
+                        android:textColor="@color/glass_on_surface" />
+                </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etUsername"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/usernameLayout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/cloud_username"
+                    android:textColorHint="@color/glass_on_surface_secondary"
+                    app:boxStrokeColor="@color/glass_accent"
+                    app:hintTextColor="@color/glass_accent">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/passwordLayout"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:hint="@string/cloud_password"
-                app:passwordToggleEnabled="true"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etUsername"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:textColor="@color/glass_on_surface" />
+                </com.google.android.material.textfield.TextInputLayout>
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etPassword"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/passwordLayout"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textPassword" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_marginTop="12dp"
+                    android:hint="@string/cloud_password"
+                    android:textColorHint="@color/glass_on_surface_secondary"
+                    app:boxStrokeColor="@color/glass_accent"
+                    app:endIconTint="@color/glass_on_surface_secondary"
+                    app:hintTextColor="@color/glass_accent"
+                    app:passwordToggleEnabled="true">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnConnect"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="24dp"
-                android:text="@string/cloud_connect"
-                android:textSize="16sp" />
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etPassword"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPassword"
+                        android:textColor="@color/glass_on_surface" />
+                </com.google.android.material.textfield.TextInputLayout>
 
-            <TextView
-                android:id="@+id/tvLoginError"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:textColor="@android:color/holo_red_dark"
-                android:textSize="13sp"
-                android:visibility="gone" />
+                <com.google.android.material.checkbox.MaterialCheckBox
+                    android:id="@+id/cbTrustSelfSigned"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:buttonTint="@color/glass_nav_item_tint"
+                    android:text="@string/cloud_trust_self_signed"
+                    android:textColor="@color/glass_on_surface_secondary"
+                    android:textSize="13sp" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnConnect"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="18dp"
+                    android:backgroundTint="@color/glass_accent"
+                    android:text="@string/cloud_connect"
+                    android:textColor="@android:color/white"
+                    android:textSize="15sp"
+                    app:cornerRadius="24dp" />
+
+                <TextView
+                    android:id="@+id/tvLoginError"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="#FF7B72"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 
-    <!-- ====== 浏览面板 ====== -->
+    <!-- 浏览面板 -->
     <LinearLayout
         android:id="@+id/browserPanel"
         android:layout_width="match_parent"
@@ -111,82 +130,88 @@
         android:orientation="vertical"
         android:visibility="gone">
 
-        <RelativeLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:paddingHorizontal="12dp"
-            android:background="?attr/colorSurface">
+            android:layout_marginTop="8dp"
+            android:paddingHorizontal="16dp">
 
             <ImageButton
                 android:id="@+id/btnBack"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:layout_centerVertical="true"
-                android:background="@android:color/transparent"
+                android:layout_gravity="center_vertical|start"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/backbtnimage"
                 android:padding="8dp"
                 android:src="@drawable/ic_keyboard_arrow_left_24"
-                android:tint="?attr/colorOnSurface"
-                android:contentDescription="@string/backbtnimage" />
+                app:tint="@color/glass_on_surface" />
 
             <TextView
                 android:id="@+id/tvCurrentPath"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerVertical="true"
-                android:layout_toEndOf="@id/btnBack"
-                android:layout_toStartOf="@id/btnDisconnect"
+                android:layout_gravity="center_vertical"
+                android:layout_marginStart="52dp"
+                android:layout_marginEnd="88dp"
                 android:ellipsize="start"
                 android:maxLines="1"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="6dp"
                 android:text="/"
-                android:textColor="?attr/colorOnSurface"
-                android:textSize="14sp" />
+                android:textColor="@color/glass_on_surface"
+                android:textSize="15sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDisconnect"
+                style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
                 android:layout_height="40dp"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
+                android:layout_gravity="center_vertical|end"
                 android:text="@string/cloud_disconnect"
-                android:textSize="13sp"
-                style="@style/Widget.Material3.Button.TextButton" />
-        </RelativeLayout>
+                android:textColor="@color/glass_accent"
+                android:textSize="13sp" />
+        </FrameLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recyclerViewCloud"
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="180dp" />
+            android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/tvEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/cloud_no_files"
-            android:textColor="@color/nav_unselected"
-            android:textSize="16sp"
-            android:visibility="gone" />
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/recyclerViewCloud"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingHorizontal="12dp"
+                android:paddingTop="4dp"
+                android:paddingBottom="128dp" />
+
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="@string/cloud_no_files"
+                android:textColor="@color/glass_on_surface_secondary"
+                android:textSize="15sp"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/loadingOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:background="#66000000"
         android:gravity="center"
         android:orientation="vertical"
-        android:visibility="gone"
-        android:background="#80FFFFFF">
+        android:visibility="gone">
 
         <ProgressBar
-            android:layout_width="48dp"
-            android:layout_height="48dp" />
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:indeterminateTint="@color/glass_accent" />
 
         <TextView
             android:id="@+id/tvLoading"
@@ -194,8 +219,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:text="@string/cloud_loading"
-            android:textColor="?attr/colorOnSurface"
+            android:textColor="@color/glass_on_surface"
             android:textSize="14sp" />
     </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</FrameLayout>

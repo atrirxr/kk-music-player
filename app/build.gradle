@@ -1,5 +1,13 @@
 plugins {
     alias libs.plugins.android.application
+    alias libs.plugins.kotlin.android
+    alias libs.plugins.kotlin.parcelize
+}
+
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
 android {
@@ -10,29 +18,30 @@ android {
         applicationId "com.ran.kk_music_player"
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName "2.1"
+        versionCode 4
+        versionName "2.3"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-
-        ndk {
-            abiFilters += ["armeabi-v7a", "arm64-v8a", "x86", "x86_64"]
-        }
     }
 
     signingConfigs {
         release {
-            storeFile file("release.jks")
-            storePassword "android123"
-            keyAlias "release"
-            keyPassword "android123"
+            if (keystorePropertiesFile.exists()) {
+                storeFile rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword keystoreProperties.getProperty("storePassword")
+                keyAlias keystoreProperties.getProperty("keyAlias")
+                keyPassword keystoreProperties.getProperty("keyPassword")
+            }
         }
     }
 
     buildTypes {
         release {
-            signingConfig signingConfigs.release
-            minifyEnabled false
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"),
                     "proguard-rules.pro"
         }
@@ -41,37 +50,43 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
     buildFeatures {
         viewBinding true
     }
-    buildToolsVersion "37.0.0"
-    ndkVersion "27.0.12077973"
-    dependenciesInfo {
-        includeInApk true
-        includeInBundle true
+    testOptions {
+        unitTests.returnDefaultValues = true
     }
 }
 
 dependencies {
-    implementation libs.androidx.media3.datasource.okhttp
     implementation libs.appcompat
     implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
-    testImplementation libs.junit
-    androidTestImplementation libs.ext.junit
-    androidTestImplementation libs.espresso.core
     implementation libs.glide
-    annotationProcessor libs.compiler
     implementation libs.palette
     implementation libs.waveformseekbar
     implementation libs.glide.transformations
-    // Media3 (ExoPlayer)
+
+    // Media3 (ExoPlayer) - all modules must use the same version
     implementation libs.media3.exoplayer
     implementation libs.media3.ui
     implementation libs.media3.datasource.okhttp
-    implementation libs.okhttp
     implementation libs.media3.common
     implementation libs.media3.session
-    implementation libs.media
+    implementation libs.okhttp
+
+    implementation libs.lifecycle.viewmodel.ktx
+    implementation libs.lifecycle.livedata.ktx
+    implementation libs.lifecycle.runtime.ktx
+    implementation libs.kotlinx.coroutines.android
+
+    testImplementation libs.junit
+    testImplementation libs.mockwebserver
+    testImplementation libs.kxml2
+    androidTestImplementation libs.ext.junit
+    androidTestImplementation libs.espresso.core
 }

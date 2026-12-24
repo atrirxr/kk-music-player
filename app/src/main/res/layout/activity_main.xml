@@ -1,127 +1,104 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
+    android:id="@+id/mainRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    android:background="@android:color/transparent"
+    android:background="@color/glass_background"
     tools:context=".MainActivity">
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/fragment_container"
-        android:layout_width="match_parent"
+    <com.ran.kk_music_player.ui.glass.GlassSource
+        android:id="@+id/glassSource"
+        android:layout_width="0dp"
         android:layout_height="0dp"
+        android:background="@color/glass_background"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <com.ran.kk_music_player.ui.glass.HomeEffectView
+            android:id="@+id/homeEffect"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/glass_ambient_bg" />
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/fragment_container"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </com.ran.kk_music_player.ui.glass.GlassSource>
+
+    <com.ran.kk_music_player.ui.glass.GlassView
+        android:id="@+id/topFrost"
+        android:layout_width="0dp"
+        android:layout_height="92dp"
+        android:elevation="2dp"
+        app:glassCornerRadius="0dp"
+        app:glassFadeBottom="36dp"
+        app:glassLiquid="false"
+        app:glassTint="@color/glass_tint"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:id="@+id/miniPlayer"
+    <TextView
+        android:id="@+id/topTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:elevation="4dp"
+        android:text="@string/local_music_title"
+        android:textColor="@color/glass_on_surface"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <com.ran.kk_music_player.ui.glass.GlassView
+        android:id="@+id/navGlass"
         android:layout_width="0dp"
-        android:layout_height="64dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="10dp"
-        android:background="@drawable/bg_glass_island"
-        android:clipToOutline="true"
-        android:clickable="true"
-        android:elevation="16dp"
-        android:focusable="true"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:visibility="gone"
-        app:layout_constraintBottom_toTopOf="@+id/nav_view"
+        android:layout_marginBottom="12dp"
+        android:elevation="6dp"
+        app:glassCornerRadius="999dp"
+        app:glassLiquid="true"
+        app:glassTint="#00121212"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <ImageView
-            android:id="@+id/miniAlbumArt"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/circle_bg"
-            android:contentDescription="Album art"
-            android:scaleType="centerCrop"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/nav_view"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:background="@android:color/transparent"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@style/Widget.KKPlayer.TransparentIndicator"
+            app:itemBackground="@drawable/glass_nav_pill"
+            app:itemIconSize="24dp"
+            app:itemIconTint="@color/glass_nav_item_tint"
+            app:itemRippleColor="@android:color/transparent"
+            app:itemTextColor="@color/glass_nav_item_tint"
+            app:labelVisibilityMode="unlabeled"
+            app:menu="@menu/bottom_nav_menu" />
+    </com.ran.kk_music_player.ui.glass.GlassView>
 
-        <TextView
-            android:id="@+id/miniTitle"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#1A1A1F"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:layout_constraintEnd_toStartOf="@+id/miniElapsed"
-            app:layout_constraintStart_toEndOf="@+id/miniAlbumArt"
-            app:layout_constraintTop_toTopOf="@+id/miniAlbumArt" />
-
-        <TextView
-            android:id="@+id/miniArtist"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="#5A5C66"
-            android:textSize="11sp"
-            app:layout_constraintEnd_toEndOf="@+id/miniTitle"
-            app:layout_constraintStart_toEndOf="@+id/miniAlbumArt"
-            app:layout_constraintTop_toBottomOf="@+id/miniTitle" />
-
-        <ProgressBar
-            android:id="@+id/miniProgress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="0dp"
-            android:layout_height="3dp"
-            android:max="1000"
-            android:progress="0"
-            android:progressDrawable="@drawable/progress_bar_bg"
-            app:layout_constraintBottom_toBottomOf="@+id/miniAlbumArt"
-            app:layout_constraintEnd_toEndOf="@+id/miniTitle"
-            app:layout_constraintStart_toStartOf="@+id/miniTitle"
-            app:layout_constraintTop_toBottomOf="@+id/miniArtist" />
-
-        <TextView
-            android:id="@+id/miniElapsed"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
-            android:text="@string/_0_00"
-            android:textColor="#5A5C66"
-            android:textSize="11sp"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@+id/miniTitle" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/nav_view"
-        android:layout_width="0dp"
-        android:layout_height="72dp"
-        android:layout_marginStart="36dp"
-        android:layout_marginEnd="36dp"
-        android:layout_marginBottom="14dp"
-        android:background="@drawable/bg_glass_island"
-        android:clipToOutline="true"
-        android:elevation="18dp"
-        app:itemActiveIndicatorStyle="@style/Widget.KKPlayer.GlassNavigation.ActiveIndicator"
-        app:itemIconSize="22dp"
-        app:itemIconTint="@drawable/nav_item_color"
-        app:itemTextAppearanceActive="@style/TextAppearance.KKPlayer.BottomNavigation"
-        app:itemTextAppearanceInactive="@style/TextAppearance.KKPlayer.BottomNavigation"
-        app:itemTextColor="@drawable/nav_item_color"
-        app:labelVisibilityMode="labeled"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+    <com.ran.kk_music_player.ui.glass.NavLens
+        android:id="@+id/navLens"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="12dp"
+        android:visibility="gone"
         app:layout_constraintStart_toStartOf="parent"
-        app:menu="@menu/bottom_nav_menu" />
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

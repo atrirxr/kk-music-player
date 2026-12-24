@@ -1,19 +1,23 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Androidmusicplayer" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    <style name="Base.Theme.Androidmusicplayer" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/glass_accent</item>
+        <item name="colorOnPrimary">@android:color/white</item>
+        <item name="colorSurface">@color/glass_surface_card</item>
+        <item name="colorOnSurface">@color/glass_on_surface</item>
+        <item name="android:windowBackground">@color/glass_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
     <style name="Theme.Androidmusicplayer" parent="Base.Theme.Androidmusicplayer" />
 
-    <style name="Widget.KKPlayer.GlassNavigation.ActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+    <style name="Widget.KKPlayer.TransparentIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
         <item name="android:color">@android:color/transparent</item>
-        <item name="android:drawable">@drawable/bg_glass_nav_item</item>
     </style>
 
     <style name="TextAppearance.KKPlayer.BottomNavigation" parent="TextAppearance.Material3.LabelSmall">
         <item name="android:textSize">10sp</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 </resources>

@@ -16,6 +16,7 @@
     <string name="nav_music">音乐</string>
     <string name="nav_cloud">云</string>
     <string name="nav_settings">设置</string>
+    <string name="nav_play">播放</string>
     <string name="cloud_title">云同步</string>
     <string name="cloud_subtitle">即将推出</string>
     <string name="cloud_server_url">服务器地址</string>
@@ -28,6 +29,16 @@
     <string name="cloud_no_files">没有音乐文件</string>
     <string name="cloud_loading">加载中...</string>
     <string name="cloud_directory">文件夹</string>
+    <string name="cloud_parent_directory">返回上级目录</string>
     <string name="settings_title">设置</string>
     <string name="settings_subtitle">个性化配置</string>
+    <string name="cloud_trust_self_signed">信任自签名 HTTPS 证书（仅当前服务器）</string>
+    <string name="volume_ratio">%1$d/%2$d</string>
+    <string name="local_music_title">本地音乐</string>
+    <string name="cloud_nav_title">云音乐</string>
+    <string name="liquid_glass_title">液态玻璃</string>
+    <string name="liquid_glass_subtitle">透镜折射、镜面高光与弹性动效</string>
+    <string name="snow_effect_title">雪花背景</string>
+    <string name="snow_effect_subtitle">飘落的三层景深雪花背景，省电模式下暂停</string>
+    <string name="nav_fold_expand">展开导航栏</string>
 </resources>

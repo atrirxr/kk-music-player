@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- kk-music-player logo: SVG path geometry in a 108x108 viewBox -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- rounded-square badge -->
+    <path android:pathData="M30,6 H78 C91.26,6 102,16.74 102,30 V78 C102,91.26 91.26,102 78,102 H30 C16.74,102 6,91.26 6,78 V30 C6,16.74 16.74,6 30,6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="14"
+                android:startY="8"
+                android:endX="96"
+                android:endY="102"
+                android:type="linear">
+                <item android:color="#FFFF775F" android:offset="0" />
+                <item android:color="#FFFF4B3F" android:offset="0.52" />
+                <item android:color="#FFE2332A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- liquid glass sheen along the top-left edge -->
+    <path android:pathData="M30,6 H78 C90,6 99.6,14.4 101.7,26.2 C87.5,17.6 68.2,13.6 46.4,15.1 C31.2,16.1 18.5,21.5 6.4,31.4 C6.14,30.3 6,29.16 6,28 V30 C6,16.74 16.74,6 30,6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:startX="20"
+                android:startY="6"
+                android:endX="72"
+                android:endY="32"
+                android:type="linear">
+                <item android:color="#38FFFFFF" android:offset="0" />
+                <item android:color="#00FFFFFF" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- KK monogram: two geometric K letterforms -->
+    <path
+        android:pathData="M31,32 V70 M31,51 L49,32 M31,51 L49,70"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="8.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M60,32 V70 M60,51 L78,32 M60,51 L78,70"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="8.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- audio waveform bars under the monogram -->
+    <path
+        android:pathData="M38,85 V88 M49,81 V92 M60,82 V91 M71,85 V88"
+        android:fillColor="#00000000"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round" />
+</vector>

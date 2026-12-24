@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MeeTune / Meetube liquid glass dark palette -->
+    <color name="glass_background">#FF000000</color>
+    <color name="glass_background_player">#FF141414</color>
+    <color name="glass_surface_card">#17FFFFFF</color>
+    <color name="glass_on_surface">#F5F5F7</color>
+    <color name="glass_on_surface_secondary">#99FFFFFF</color>
+    <color name="glass_tint">#66000000</color>
+    <color name="glass_player_tint">#29FFFFFF</color>
+    <color name="glass_switch_off">#3A3A3F</color>
+    <color name="glass_accent">#FFFF453A</color>
+    <color name="glass_nav_inactive">#B3FFFFFF</color>
+    <color name="glass_card_fill">#14FFFFFF</color>
+    <color name="glass_card_stroke">#24FFFFFF</color>
+</resources>

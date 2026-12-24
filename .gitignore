@@ -39,6 +39,7 @@ render.experimental.xml
 # Keystore files
 *.jks
 *.keystore
+keystore.properties
 
 # Codegraph index
 .codegraph/
