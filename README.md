@@ -22,7 +22,7 @@
 
 | 项目 | 作者 / 版权 | 许可 | 本项目使用方式 |
 |------|-------------|------|----------------|
-| [shahadot786/android-music-player](https://github.com/shahadot786/android-music-player) | shahadot786 and contributors | Apache-2.0 | 基础项目：沿用本地音乐、WebDAV、Media3 后台播放等架构并重构为 Kotlin |
+| [shahadot786/android-music-player](https://github.com/shahadot786/android-music-player) | shahadot786 and contributors | Apache-2.0 | 基础项目：沿用本地音乐、Media3 后台播放等架构并重构为 Kotlin |
 | [Folia](https://github.com/chthollyphile/folia-major) | chthollyphile and Folia contributors | AGPL-3.0（[全文](licenses/Folia-AGPL-3.0.txt)） | `ui/sonnet/` 商籁动态歌词 PV 由 `src/components/visualizer/sonnet/` 移植为 Kotlin/Canvas，并新增双语分离与移动端适配 |
 | [meetube / MeeTube](https://github.com/yashoncode/meetube) | Copyright (C) 2026-present yashoncode | GPL-3.0（[全文](licenses/meetube-GPL-3.0.txt)） | `ui/glass/` 液态玻璃容器、折射底栏、导航透镜、滑块、折叠/隐藏与雪花背景由 Java 移植为 Kotlin |
 | [Kyant backdrop](https://github.com/Kyant0/backdrop) v2.0.0 | © 2025 Kyant | Apache-2.0 | `GlassView.kt` 中圆角矩形折射、色散与镜面高光 AGSL 着色器 |
