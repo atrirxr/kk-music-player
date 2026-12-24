@@ -44,48 +44,16 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- 顶部玻璃栏 -->
+    <!-- 顶部留白区域：保持歌词舞台顶部遮罩高度，不显示返回按钮或拖拽横杠 -->
     <FrameLayout
         android:id="@+id/playerTopBar"
         android:layout_width="0dp"
         android:layout_height="56dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
-        android:elevation="4dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <View
-            android:layout_width="40dp"
-            android:layout_height="5dp"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/glass_handle" />
-
-        <com.ran.kk_music_player.ui.glass.GlassView
-            android:id="@+id/backGlass"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_gravity="center_vertical|start"
-            android:layout_marginStart="4dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:glassCornerRadius="22dp"
-            app:glassLiquid="true"
-            app:glassTint="@color/glass_player_tint">
-
-            <ImageView
-                android:id="@+id/backBtn"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/backbtnimage"
-                android:padding="10dp"
-                android:src="@drawable/ic_keyboard_arrow_left_24"
-                app:tint="@android:color/white" />
-        </com.ran.kk_music_player.ui.glass.GlassView>
-    </FrameLayout>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- 与主界面同位置同尺寸的底部导航栏（前三个变为播放控制，第四个仍为封面） -->
     <com.ran.kk_music_player.ui.glass.GlassView

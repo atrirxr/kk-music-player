@@ -70,7 +70,12 @@ class PlayerActivity : AppCompatActivity() {
     private var slideHiddenAtDown = false
     private var swipeHandled = false
     private var expandTapConsumed = false
+    private var rightSwipeTracking = false
+    private var rightSwipeTriggered = false
+    private var rightSwipeStartX = 0f
+    private var rightSwipeStartY = 0f
     private val swipeSlop by lazy { Math.round(24f * resources.displayMetrics.density) }
+    private val rightSwipeDistance by lazy { Math.round(72f * resources.displayMetrics.density) }
 
     private var lyricsJob: Job? = null
     private var sceneBuildJob: Job? = null
@@ -105,9 +110,6 @@ class PlayerActivity : AppCompatActivity() {
         setupGlassAndInsets()
         setupControls()
         setupPlayerNavBar()
-
-        binding.backBtn.setOnClickListener { finish() }
-        binding.backGlass.setOnClickListener { finish() }
 
         handlePlayRequest(intent, savedInstanceState)
 
@@ -145,9 +147,45 @@ class PlayerActivity : AppCompatActivity() {
             }
             return true
         }
+        if (rightSwipeTriggered) {
+            if (ev.actionMasked == android.view.MotionEvent.ACTION_UP ||
+                ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+            ) {
+                rightSwipeTriggered = false
+            }
+            return true
+        }
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                rightSwipeTracking = isRightSwipeBackZone(ev.rawX, ev.rawY)
+                rightSwipeStartX = ev.rawX
+                rightSwipeStartY = ev.rawY
+            }
+            android.view.MotionEvent.ACTION_POINTER_DOWN -> rightSwipeTracking = false
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (rightSwipeTracking) {
+                    val dx = ev.rawX - rightSwipeStartX
+                    val dy = ev.rawY - rightSwipeStartY
+                    if (dx >= rightSwipeDistance && dx > kotlin.math.abs(dy) * 1.5f) {
+                        rightSwipeTracking = false
+                        rightSwipeTriggered = true
+                        val cancel = android.view.MotionEvent.obtain(ev).apply {
+                            action = android.view.MotionEvent.ACTION_CANCEL
+                        }
+                        super.dispatchTouchEvent(cancel)
+                        cancel.recycle()
+                        finish()
+                        return true
+                    }
+                }
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                rightSwipeTracking = false
+            }
+        }
         if (::navFold.isInitialized) {
             if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
-                (navFold.isCollapsed() || navFold.isSlideHidden()) &&
+                navFold.isCollapsed() && !navFold.isSlideHidden() &&
                 navFold.containsFullBarPoint(ev.rawX, ev.rawY)
             ) {
                 navFold.poke()
@@ -209,6 +247,18 @@ class PlayerActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun isRightSwipeBackZone(x: Float, y: Float): Boolean {
+        if (!::navFold.isInitialized || navFold.containsRawPoint(x, y)) return false
+        val loc = IntArray(2)
+        val edge = 24f * resources.displayMetrics.density
+        binding.sonnetLyrics.getLocationOnScreen(loc)
+        val left = loc[0]
+        val top = loc[1]
+        val right = left + binding.sonnetLyrics.width
+        val bottom = top + binding.sonnetLyrics.height
+        return x >= left && x <= right && y >= top + edge && y <= bottom - edge
+    }
+
     override fun finish() {
         super.finish()
         overridePendingTransition(0, 0)
@@ -216,7 +266,7 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun setupGlassAndInsets() {
         val glasses = listOf(
-            binding.backGlass, binding.seqGlass, binding.shuffleGlass, binding.playerNavGlass
+            binding.seqGlass, binding.shuffleGlass, binding.playerNavGlass
         )
         glasses.forEach { it.setSource(binding.playerGlassSource) }
         com.ran.kk_music_player.ui.glass.LiquidNavBar.applyPlayerBar(

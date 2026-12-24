@@ -59,6 +59,7 @@ class NavFold(
     private val touchLoc = IntArray(2)
     private var active = false
     private var animator: ValueAnimator? = null
+    private var slideAnimatingIn = false
     private var coverModel: Any? = null
     private var coverLoaded = false
 
@@ -129,6 +130,7 @@ class NavFold(
         active = true
         if (slideHidden) {
             slideHidden = false
+            slideAnimatingIn = false
             travel = 0
             bar.animate().cancel()
             bar.translationY = 0f
@@ -224,6 +226,7 @@ class NavFold(
         bar.removeCallbacks(idleRunnable)
         if (slideHidden) return
         slideHidden = true
+        slideAnimatingIn = false
         travel = 0
         bar.animate().cancel()
         val margin = (bar.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
@@ -238,14 +241,13 @@ class NavFold(
         val wasHidden = slideHidden
         slideHidden = false
         travel = 0
-        if (wasHidden) {
+        val needsSlideIn = wasHidden || bar.translationY != 0f || bar.alpha != 1f
+        if (needsSlideIn && !slideAnimatingIn) {
+            slideAnimatingIn = true
             bar.animate().cancel()
             bar.animate().translationY(0f).alpha(1f)
-                .setDuration(SLIDE_MS).setInterpolator(DecelerateInterpolator()).start()
-        } else if (bar.translationY != 0f || bar.alpha != 1f) {
-            bar.animate().cancel()
-            bar.animate().translationY(0f).alpha(1f)
-                .setDuration(SLIDE_MS).setInterpolator(DecelerateInterpolator()).start()
+                .setDuration(SLIDE_MS).setInterpolator(DecelerateInterpolator())
+                .withEndAction { slideAnimatingIn = false }.start()
         }
         if (targetCollapsed) expand() else scheduleIdle()
     }

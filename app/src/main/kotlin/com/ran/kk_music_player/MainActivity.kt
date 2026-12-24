@@ -55,7 +55,6 @@ class MainActivity : AppCompatActivity() {
     private var swipeStartX = 0f
     private var swipeStartY = 0f
     private var swipeDownOnBar = false
-    private var slideHiddenAtDown = false
     private var swipeHandled = false
     private var expandTapConsumed = false
     private val swipeSlop by lazy { Math.round(24f * resources.displayMetrics.density) }
@@ -321,7 +320,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (::navFold.isInitialized) {
             if (ev.actionMasked == MotionEvent.ACTION_DOWN &&
-                (navFold.isCollapsed() || navFold.isSlideHidden()) &&
+                navFold.isCollapsed() && !navFold.isSlideHidden() &&
                 navFold.containsFullBarPoint(ev.rawX, ev.rawY)
             ) {
                 navFold.poke()
@@ -335,7 +334,6 @@ class MainActivity : AppCompatActivity() {
                     swipeStartX = ev.rawX
                     swipeStartY = ev.rawY
                     swipeDownOnBar = navFold.containsRawPoint(ev.rawX, ev.rawY)
-                    slideHiddenAtDown = navFold.isSlideHidden()
                     swipeHandled = false
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -346,7 +344,6 @@ class MainActivity : AppCompatActivity() {
                             val gestureAction: (() -> Unit)? = when {
                                 swipeDownOnBar && dy > 0f -> { { navFold.hideSlide() } }
                                 swipeDownOnBar -> { { navFold.beginGestureShow() } }
-                                slideHiddenAtDown && dy < 0f -> { { navFold.beginGestureShow() } }
                                 else -> null
                             }
                             if (gestureAction != null) {
