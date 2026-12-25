@@ -92,6 +92,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             override fun onSuccess(controller: MediaController) {
                 controller.addListener(playerListener)
                 mediaController = controller
+                controller.shuffleModeEnabled = PlaybackPrefs.loadShuffle(appContext)
                 syncFromController()
                 pendingQueue?.let { (items, index) ->
                     pendingQueue = null

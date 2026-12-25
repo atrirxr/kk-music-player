@@ -130,6 +130,35 @@ class SonnetLyricsView @JvmOverloads constructor(
             }
         }
 
+    /** 原歌词舞台在全幅 View 内的顶/底边（相对 View 顶部像素）；只约束文字排版，不限制特效延伸。 */
+    var stageTopPx: Float = 0f
+        set(value) {
+            if (field != value) {
+                field = value
+                rebuildCreditsLayout()
+                invalidate()
+            }
+        }
+    var stageBottomPx: Float = 0f
+        set(value) {
+            if (field != value) {
+                field = value
+                rebuildCreditsLayout()
+                invalidate()
+            }
+        }
+
+    private fun resolvedStageTop(): Float = stageTopPx.coerceIn(0f, height.toFloat())
+
+    /** 原歌词舞台底边（相对 View 顶部），供手势区域计算使用。 */
+    fun lyricStageBottom(): Float {
+        val top = resolvedStageTop()
+        return if (stageBottomPx > top + 1f) stageBottomPx.coerceAtMost(height.toFloat()) else height.toFloat()
+    }
+
+    /** 原歌词舞台高度（未全幅前的高度），保证字号、镜头与安全区位置不变。 */
+    fun lyricLayoutHeight(): Float = (lyricStageBottom() - resolvedStageTop()).coerceAtLeast(1f)
+
     companion object {
         fun computeStageHeight(fullHeight: Float, maskHeight: Float): Float =
             (fullHeight - maskHeight).coerceAtLeast(fullHeight * 0.5f)
@@ -255,7 +284,7 @@ class SonnetLyricsView @JvmOverloads constructor(
 
     private fun rebuildCreditsLayout() {
         val w = width.takeIf { it > 0 } ?: return
-        val h = height.takeIf { it > 0 } ?: w * 2
+        val h = if (height > 0) lyricLayoutHeight() else w * 2f
         creditsLeft = max(38f, w * 0.105f)
         creditsRight = max(38f, w * 0.09f)
         val contentW = max(220f, w - creditsLeft - creditsRight)
@@ -312,7 +341,13 @@ class SonnetLyricsView @JvmOverloads constructor(
         val prog = program ?: return
         if (paragraphs.isEmpty() || width <= 0 || height <= 0) return
         val w = width.toFloat()
-        val h = height.toFloat()
+        val viewH = height.toFloat()
+        // 歌词排版仍使用原舞台高度 layoutH 与原点 originY，位置/字号与之前完全一致；
+        // 但画布不被限制在 [0, layoutH] 内，线条/几何/粒子/转场可自由延伸到状态栏与底部控制区。
+        val originY = resolvedStageTop()
+        val h = lyricLayoutHeight()
+        val localTop = -originY
+        val localBottom = viewH - originY
         val time = currentTimeSec()
 
         val translation = prog.activeTranslationAt(time, captionFallbackOriginal)
@@ -336,9 +371,13 @@ class SonnetLyricsView @JvmOverloads constructor(
         val transitionBlurPx = if (transition.blur > 0.05) (transition.blur * unitScale * 1.4f).toFloat() else 0f
         applyGpuBlurSafely(transitionBlurPx)
 
+        canvas.save()
+        canvas.translate(0f, originY)
+
         if (sceneAlpha <= 0.005f) {
             clearGpuBlurSafely()
             if (credits.active) drawCredits(canvas, time, credits, unitScale)
+            canvas.restore()
             return
         }
 
@@ -348,34 +387,42 @@ class SonnetLyricsView @JvmOverloads constructor(
         }
         val outerSave = if (useTopBand) {
             val sc = canvas.save()
-            canvas.clipRect(0f, bandHeight.toFloat(), w, h)
+            // 只裁掉顶部模糊带内的锐利副本，下边界放到整块 View 底边，特效可一路延伸到底部 UI 下方
+            canvas.clipRect(0f, bandHeight.toFloat(), w, localBottom)
             sc
         } else -1
 
         if (credits.lyricBlur > 0.2 && glitchCanvas != null && glitchBitmap != null) {
             val gCanvas = glitchCanvas!!
             gCanvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            gCanvas.save()
+            gCanvas.translate(0f, originY)
             drawActiveShot(gCanvas, shotScene, shotIndex, time, w, h, unitScale, 1f)
+            gCanvas.restore()
             val radius = (credits.lyricBlur * unitScale * 0.9).toFloat().coerceIn(2f, 26f)
             val tapAlpha = ((sceneAlpha / 9f) * 255f).toInt().coerceIn(0, 255)
             bitmapPaint.colorFilter = null
             bitmapPaint.alpha = tapAlpha
-            canvas.drawBitmap(glitchBitmap!!, 0f, 0f, bitmapPaint)
+            canvas.drawBitmap(glitchBitmap!!, 0f, localTop, bitmapPaint)
             for (i in 0 until 8) {
                 val a = i * (PI.toFloat() / 4f)
-                canvas.drawBitmap(glitchBitmap!!, cos(a) * radius, sin(a) * radius, bitmapPaint)
+                canvas.drawBitmap(glitchBitmap!!, cos(a) * radius, localTop + sin(a) * radius, bitmapPaint)
             }
             bitmapPaint.alpha = 255
         } else if (transition.glitch > 0.01 && glitchCanvas != null && glitchBitmap != null) {
             val gCanvas = glitchCanvas!!
             gCanvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
+            gCanvas.save()
+            gCanvas.translate(0f, originY)
             drawActiveShot(gCanvas, shotScene, shotIndex, time, w, h, unitScale, 1f)
-            drawGlitchBlit(canvas, transition.glitch, transition.glitchSeed, sceneAlpha, w, h)
+            gCanvas.restore()
+            drawGlitchBlit(canvas, transition.glitch, transition.glitchSeed, sceneAlpha, w, localTop)
         } else {
             val saveCount: Int
             if (sceneAlpha < 0.995f) {
                 layerPaint.alpha = (sceneAlpha * 255f).toInt()
-                saveCount = canvas.saveLayer(0f, if (useTopBand) bandHeight.toFloat() else 0f, w, h, layerPaint)
+                val layerTop = if (useTopBand) bandHeight.toFloat() else localTop
+                saveCount = canvas.saveLayer(0f, layerTop, w, localBottom, layerPaint)
             } else {
                 saveCount = canvas.save()
             }
@@ -385,6 +432,7 @@ class SonnetLyricsView @JvmOverloads constructor(
         if (outerSave >= 0) canvas.restoreToCount(outerSave)
 
         if (credits.active) drawCredits(canvas, time, credits, unitScale)
+        canvas.restore()
     }
 
     private fun rebuildBandResources(w: Int, h: Int) {
@@ -1530,17 +1578,20 @@ class SonnetLyricsView @JvmOverloads constructor(
         canvas.restore()
     }
 
-    private fun drawGlitchBlit(canvas: Canvas, amount: Double, seed: Double, alpha: Float, w: Float, h: Float) {
+    private fun drawGlitchBlit(canvas: Canvas, amount: Double, seed: Double, alpha: Float, w: Float, topOffset: Float) {
         val bmp = glitchBitmap ?: return
+        val h = bmp.height.toFloat()
         val bandPaint = bitmapPaint
         for (f in 0 until 58) {
-            val y0 = (h * f / 58f)
-            val y1 = (h * (f + 1) / 58f)
-            val coarseBand = ((y0 / (h / 14f)).toInt()).coerceIn(0, 13)
+            val localY0 = (h * f / 58f)
+            val localY1 = (h * (f + 1) / 58f)
+            val coarseBand = ((localY0 / (h / 14f)).toInt()).coerceIn(0, 13)
             val (shift, bright) = SonnetMath.glitchBandShift(coarseBand, f, amount, seed, w)
-            val iy0 = y0.toInt().coerceIn(0, h.toInt() - 1)
-            val iy1 = y1.toInt().coerceIn(iy0 + 1, h.toInt())
+            val iy0 = localY0.toInt().coerceIn(0, bmp.height - 1)
+            val iy1 = localY1.toInt().coerceIn(iy0 + 1, bmp.height)
             srcRect.set(0, iy0, w.toInt(), iy1)
+            val y0 = topOffset + localY0
+            val y1 = topOffset + localY1
             dstRectF.set(shift, y0 - 0.8f, shift + w, y1 + 0.8f)
             bandPaint.alpha = (alpha * 255f).toInt()
             bandPaint.colorFilter = when {
@@ -1561,7 +1612,7 @@ class SonnetLyricsView @JvmOverloads constructor(
         // A couple of crisp white glitch hairlines sell the cut.
         fillPaint.color = withAlpha(Color.WHITE, (amount * 0.18).toFloat().coerceIn(0f, 0.2f) * alpha)
         for (i in 0 until 5) {
-            val y = ((sin(seed * 13.7 + i * 7.3) * 0.5 + 0.5) * h).toFloat()
+            val y = topOffset + ((sin(seed * 13.7 + i * 7.3) * 0.5 + 0.5) * h).toFloat()
             canvas.drawRect(0f, y, w, y + 2f * (w / 1080f), fillPaint)
         }
     }
@@ -1569,7 +1620,7 @@ class SonnetLyricsView @JvmOverloads constructor(
     private fun drawCredits(canvas: Canvas, time: Double, credits: CreditsFrame, unitScale: Float) {
         if (credits.posterAlpha <= 0.005f) return
         val w = width.toFloat()
-        val h = height.toFloat()
+        val h = lyricLayoutHeight()
         val layout = creditsTitleLayout ?: return
         val left = creditsLeft
         val right = creditsRight

@@ -158,15 +158,17 @@ class NavFold(
     fun poke() {
         if (!active || slideHidden) return
         bar.removeCallbacks(idleRunnable)
-        if (!targetCollapsed) {
-            bar.postDelayed(idleRunnable, NavPrefs.idleMs(bar.context))
+        val delayMs = NavPrefs.idleMs(bar.context)
+        if (!targetCollapsed && delayMs > 0L) {
+            bar.postDelayed(idleRunnable, delayMs)
         }
     }
 
     private fun scheduleIdle() {
         bar.removeCallbacks(idleRunnable)
-        if (active && !targetCollapsed && !slideHidden) {
-            bar.postDelayed(idleRunnable, NavPrefs.idleMs(bar.context))
+        val delayMs = NavPrefs.idleMs(bar.context)
+        if (active && !targetCollapsed && !slideHidden && delayMs > 0L) {
+            bar.postDelayed(idleRunnable, delayMs)
         }
     }
 

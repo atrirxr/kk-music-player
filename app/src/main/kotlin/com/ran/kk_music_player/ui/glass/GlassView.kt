@@ -261,6 +261,7 @@ class GlassView @JvmOverloads constructor(
     private var fadeBottom: Int
     private var fadeUp = false
 
+    private var barHighlightBoost = 0f
     private val tintPaint = Paint()
     private val noisePaint = Paint()
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -282,6 +283,16 @@ class GlassView @JvmOverloads constructor(
         set(value) {
             if (field != value) {
                 field = value
+                invalidate()
+            }
+        }
+
+    /** 可选的外部选中槽锚点：让非 BottomNavigationView 的底栏也能显示同款 tabRod 小玻璃胶囊。 */
+    var tabAnchorView: View? = null
+        set(value) {
+            if (field !== value) {
+                field = value
+                litTabMoved()
                 invalidate()
             }
         }
@@ -371,6 +382,15 @@ class GlassView @JvmOverloads constructor(
         }
     }
 
+    /** 给底栏单独加边缘白色折射高光：只增强描边折射亮度，不加内发光光晕；boost 为 0 时走默认 LiquidRod。 */
+    fun setBarHighlightBoost(boost: Float) {
+        val value = boost.coerceIn(0f, 2f)
+        if (barHighlightBoost == value) return
+        barHighlightBoost = value
+        barRod?.highlightBoost = value
+        invalidate()
+    }
+
     fun setGlassShown(shown: Boolean) {
         if (glassShown != shown) {
             glassShown = shown
@@ -448,21 +468,39 @@ class GlassView @JvmOverloads constructor(
     private fun litTabMoved(): Boolean {
         tabNow.setEmpty()
         var alpha = 0f
-        for (i in 0 until childCount) {
-            val child = getChildAt(i)
-            if (child !is BottomNavigationView) continue
-            val nav = child
-            val tab = if (!suppressTabGlass && nav.itemBackground is ColorDrawable) {
-                nav.findViewById<View>(nav.selectedItemId)
-            } else null
-            if (tab != null && tab.width > 0 && nav.visibility == VISIBLE) {
-                tab.getDrawingRect(tabRect)
-                offsetDescendantRectToMyCoords(tab, tabRect)
+        val anchor = tabAnchorView
+        if (anchor != null) {
+            if (!suppressTabGlass && anchor.width > 0 && anchor.height > 0 && anchor.isShown && barRod != null) {
+                anchor.getDrawingRect(tabRect)
+                offsetDescendantRectToMyCoords(anchor, tabRect)
                 tabNow.set(tabRect)
                 tabNow.inset(TAB_INSET_DP * density, 0f)
-                alpha = nav.alpha
+                // 乘上父容器透明度：NavFold 收缩时整个 playerNavBar 淡出，小胶囊也跟着淡出而不悬空。
+                var a = anchor.alpha
+                var p = anchor.parent as? View
+                while (p != null && p !== this) {
+                    a *= p.alpha
+                    p = p.parent as? View
+                }
+                alpha = a
             }
-            break
+        } else {
+            for (i in 0 until childCount) {
+                val child = getChildAt(i)
+                if (child !is BottomNavigationView) continue
+                val nav = child
+                val tab = if (!suppressTabGlass && nav.itemBackground is ColorDrawable) {
+                    nav.findViewById<View>(nav.selectedItemId)
+                } else null
+                if (tab != null && tab.width > 0 && nav.visibility == VISIBLE) {
+                    tab.getDrawingRect(tabRect)
+                    offsetDescendantRectToMyCoords(tab, tabRect)
+                    tabNow.set(tabRect)
+                    tabNow.inset(TAB_INSET_DP * density, 0f)
+                    alpha = nav.alpha
+                }
+                break
+            }
         }
         val moved = tabNow != tabBox || alpha != tabAlpha
         tabBox.set(tabNow)

@@ -10,19 +10,23 @@ kk player 是在既有开源项目基础上重构、移植并新增功能而成�
   - 使用方式：kk player 基于该项目的 Android 音乐播放器架构与早期 Java 代码二次开发，保留了 MediaStore 本地曲库、WebDAV 云音乐、Media3 `MediaSessionService` 后台播放、波形进度条和 Material 3 界面等基础思路。当前版本的 Kotlin 重构、液态玻璃 UI、商籁歌词 PV、云盘标签与内嵌歌词解析、凭据加密、队列与封面缓存等均为后续新增或改写。
   - 相关代码：`app/src/main/kotlin/com/ran/kk_music_player/` 下主界面、播放服务、数据层与列表适配器等。
 
-## 2. Folia 商籁可视化歌词与本地歌词解析
+## 2. Folia 商籁 / 绘光可视化歌词与本地歌词解析
 
 - **Folia** — © chthollyphile and Folia contributors
   - 来源：https://github.com/chthollyphile/folia-major
-  - 原始位置：`src/components/visualizer/sonnet/`（TypeScript / PixiJS）、`src/utils/lyrics/`、`src/services/localMusicService.ts`
+  - 原始位置：`src/components/visualizer/sonnet/`、`src/components/visualizer/lumiere/`（TypeScript / PixiJS / GLSL）、`src/utils/lyrics/`、`src/services/localMusicService.ts`
   - 许可：**GNU Affero General Public License v3.0 (AGPL-3.0)**，许可证全文见 [`licenses/Folia-AGPL-3.0.txt`](licenses/Folia-AGPL-3.0.txt)
-  - 使用方式：商籁部分移植为 Kotlin / Android Canvas 原生渲染引擎，包括节目编译、分镜排版、字体排版、字形运动、镜头跟踪、几何/粒子装饰、转场、片尾字幕海报与 La Folia 五线谱纯音乐动画；本地歌词部分移植格式优先级、歌词文件解码（GB18030 / KRC 解密）、sidecar 查找、LRC / 增强 LRC / VTT / TTML / QRC / YRC / KRC / AWLRC / `.fia` 解析、内嵌多轨归一与来源选择，并针对移动端歌词解析、WebDAV 内嵌歌词和双语原文/译文分离做了修改。
+  - 使用方式：商籁部分移植为 Kotlin / Android Canvas 原生渲染引擎，包括节目编译、分镜排版、字体排版、字形运动、镜头跟踪、几何/粒子装饰、转场、片尾字幕海报与 La Folia 五线谱纯音乐动画；绘光部分移植为 Kotlin + AGSL / Canvas 的核心精简版，包括光场（体积光 × 烟雾、眩光、焦散、干涉条纹）、光位数据（10 族共 30 个光位）、浮尘、歌词窗口（三种排版、逐字点亮、受光变亮、光晕与四芒闪点、崩解与聚拢、当前行保护框）、镜头切块与光位选择、段落转场与运镜；本地歌词部分移植格式优先级、歌词文件解码（GB18030 / KRC 解密）、sidecar 查找、LRC / 增强 LRC / VTT / TTML / QRC / YRC / KRC / AWLRC / `.fia` 解析、内嵌多轨归一与来源选择，并针对移动端歌词解析、WebDAV 内嵌歌词和双语原文/译文分离做了修改。绘光未移植线稿、星空开场、十字爆闪、背景歌词碎片、bloom 与径迹。
   - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/ui/sonnet/`
     - `SonnetMath.kt`
     - `SonnetProgram.kt`
     - `SonnetSceneModel.kt`
     - `SonnetTypography.kt`
     - `SonnetLyricsView.kt`
+  - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/ui/lumiere/`
+    - `LumiereRig.kt`、`LumiereCatalog.kt`、`LumiereRigs*.kt`
+    - `LumiereLightField.kt`、`LumiereProgram.kt`、`LumiereScene.kt`
+    - `LumiereWindow.kt`、`LumiereLyricsView.kt`
   - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/data/lyrics/`
     - `LyricFormatOrder.kt`、`LyricFileDecoding.kt`、`LyricFormatDetection.kt`
     - `LyricParserCore.kt`、`TtmlLyricParser.kt`、`AwlrcContainer.kt`、`FoliaLyricDocument.kt`

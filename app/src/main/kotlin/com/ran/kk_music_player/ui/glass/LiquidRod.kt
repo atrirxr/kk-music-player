@@ -29,13 +29,15 @@ import kotlin.math.ceil
 internal class LiquidRod(
     private val kind: Int,
     private val light: Boolean,
-    private val dp: Float
+    private val dp: Float,
+    var highlightBoost: Float = 0f
 ) {
     private val node = RenderNode(if (kind == BAR) "KK liquid bar" else "KK liquid tab")
     private val shader = RuntimeShader(AGSL)
     private var w = 0f
     private var h = 0f
     private var blur = 0f
+    private var appliedBoost = Float.NaN
     private var x = 0f
     private var y = 0f
 
@@ -45,10 +47,11 @@ internal class LiquidRod(
         if (bw < 1f || bh < 1f) return
         val amount = minOf(bw, bh) * (if (kind == BAR) 1f else 1.45f)
         val margin = (ceil(amount - minOf(bw, bh)).toInt()) + 2
-        if (bw != w || bh != h || blurPx != blur) {
+        if (bw != w || bh != h || blurPx != blur || highlightBoost != appliedBoost) {
             w = bw
             h = bh
             blur = blurPx
+            appliedBoost = highlightBoost
             node.setPosition(
                 0, 0,
                 ceil(bw).toInt() + 2 * margin,
@@ -87,13 +90,14 @@ internal class LiquidRod(
         shader.setFloatUniform("size", bw, bh)
         shader.setFloatUniform("amount", amount)
         shader.setFloatUniform("dispersion", if (bar) 0.12f else 0.3f)
-        // 高透液体玻璃：仅保留靠近边缘的微弱光泽与细高光边，内部不加奶白雾化填充
+        // 高透液体玻璃：仅保留靠近边缘的微弱光泽与细高光边；highlightBoost 只增强边缘折射高光，不加自发光内光晕
+        val boost = if (bar) highlightBoost.coerceIn(0f, 2f) else 0f
         shader.setFloatUniform(
             "light",
             (if (bar) 0.12f else 0.08f) * strength,
             (if (bar) 0.06f else 0.04f) * strength,
             12f * dp,
-            (if (bar) 0.28f else 0.18f) * (if (light) 0.6f else 1f)
+            (if (bar) 0.28f else 0.18f) * (if (light) 0.6f else 1f) + 0.22f * boost
         )
         shader.setFloatUniform("dp", dp)
         shader.setFloatUniform("ink", if (light) 0f else 1f)

@@ -30,6 +30,8 @@ import com.bumptech.glide.request.RequestOptions.bitmapTransform
 import com.ran.kk_music_player.data.cover.CloudCoverRepository
 import com.ran.kk_music_player.data.cover.CoverCache
 import com.ran.kk_music_player.data.local.LocalMusicRepository
+import com.ran.kk_music_player.data.lyrics.LyricEffect
+import com.ran.kk_music_player.data.lyrics.LyricEffectPrefs
 import com.ran.kk_music_player.data.lyrics.LyricsRepository
 import com.ran.kk_music_player.data.model.Song
 import com.ran.kk_music_player.data.webdav.CloudQueueCache
@@ -38,6 +40,11 @@ import com.ran.kk_music_player.databinding.ActivityPlayerBinding
 import com.ran.kk_music_player.playback.MediaItemFactory
 import com.ran.kk_music_player.playback.PlayerUiState
 import com.ran.kk_music_player.playback.PlayerViewModel
+import com.ran.kk_music_player.ui.lumiere.LumiereLyricsView
+import com.ran.kk_music_player.ui.lumiere.LumiereProgramCompiler
+import com.ran.kk_music_player.ui.lumiere.LumiereScene
+import com.ran.kk_music_player.ui.lumiere.LumiereSceneBuilder
+import com.ran.kk_music_player.ui.sonnet.SonnetLine
 import com.ran.kk_music_player.ui.sonnet.SonnetLyricsView
 import com.ran.kk_music_player.ui.sonnet.SonnetParagraphScenes
 import com.ran.kk_music_player.ui.sonnet.SonnetProgram
@@ -79,11 +86,21 @@ class PlayerActivity : AppCompatActivity() {
 
     private var lyricsJob: Job? = null
     private var sceneBuildJob: Job? = null
+    private var currentEffect: LyricEffect = LyricEffect.SONNET
+    private var currentSourceLines: List<SonnetLine> = emptyList()
+    private var currentDurationSec: Double = 180.0
     private var currentProgram: SonnetProgram? = null
     private var currentBuiltScenes: List<SonnetParagraphScenes> = emptyList()
     private var currentBuiltW = 0
     private var currentBuiltH = 0
     private var currentBuiltStageH = 0
+    private var currentLumiereScene: LumiereScene? = null
+    private var currentBuiltLumiereW = 0
+    private var currentBuiltLumiereH = 0
+    private var currentBuiltLumiereTop = 0f
+    private var systemBarTopPx = 0f
+    private var lastLumiereStageH = 0
+    private var lastSonnetLayoutH = 0
     private var currentAlbumName: String? = null
     private var currentAccentColor: Int = DEFAULT_ACCENT
     private var isInstrumentalLyrics = false
@@ -98,6 +115,16 @@ class PlayerActivity : AppCompatActivity() {
         p.textSize = fontSizePx
         p.measureText(text)
     }
+    private val lumiereMeasurer: (String, Float) -> Float = { text, fontSizePx ->
+        val p = measurePaint.get()!!
+        p.typeface = LumiereLyricsView.TYPEFACE
+        p.textSize = fontSizePx
+        p.measureText(text)
+    }
+
+    /** 当前生效的歌词舞台。 */
+    private val stageView: android.view.View
+        get() = if (currentEffect == LyricEffect.LUMIERE) binding.lumiereLyrics else binding.sonnetLyrics
 
     private val rebuildScenesRunnable = Runnable { rebuildScenesIfNeeded(force = true) }
 
@@ -106,6 +133,11 @@ class PlayerActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityPlayerBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.ran.kk_music_player.ui.theme.ThemeColor.applyToViewTree(binding.root)
+        applyStatusBarPreference()
+
+        currentEffect = LyricEffectPrefs.effect(this)
+        applyEffectVisibility()
 
         setupGlassAndInsets()
         setupControls()
@@ -125,14 +157,46 @@ class PlayerActivity : AppCompatActivity() {
         handlePlayRequest(intent, null)
     }
 
+    /** 按设置隐藏或恢复顶部状态栏；隐藏时支持顶部下滑临时呼出。 */
+    private fun applyStatusBarPreference() {
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (com.ran.kk_music_player.ui.glass.NavPrefs.statusBarHidden(this)) {
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        }
+        binding.root.post { ViewCompat.requestApplyInsets(binding.root) }
+    }
+
     override fun onResume() {
         super.onResume()
+        applyStatusBarPreference()
+        applyModeButtonsVisibility()
         playerViewModel.refreshPosition()
         navFold.onResume()
-        binding.sonnetLyrics.captionFallbackOriginal =
-            com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
+        val fallback = com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
+        binding.sonnetLyrics.captionFallbackOriginal = fallback
+        binding.lumiereLyrics.captionFallbackOriginal = fallback
         navCoverKey = null
         playerViewModel.uiState.value?.let { renderPlayerNavCover(it) }
+
+        // 设置页切换歌词动效后立即生效：换舞台并重建。
+        val effect = LyricEffectPrefs.effect(this)
+        if (effect != currentEffect) {
+            currentEffect = effect
+            applyEffectVisibility()
+            if (lastRenderedUrl != null) rebuildScenesIfNeeded(force = true)
+        }
+    }
+
+    /** 商籁与绘光两个舞台二选一。 */
+    private fun applyEffectVisibility() {
+        val lumiere = currentEffect == LyricEffect.LUMIERE
+        binding.sonnetLyrics.visibility = if (lumiere) android.view.View.GONE else android.view.View.VISIBLE
+        binding.lumiereLyrics.visibility = if (lumiere) android.view.View.VISIBLE else android.view.View.GONE
+        stageView.post { updateSonnetTopMask() }
     }
 
     override fun onPause() {
@@ -253,12 +317,21 @@ class PlayerActivity : AppCompatActivity() {
         if (!::navFold.isInitialized || navFold.containsRawPoint(x, y)) return false
         val loc = IntArray(2)
         val edge = 24f * resources.displayMetrics.density
-        binding.sonnetLyrics.getLocationOnScreen(loc)
+        val stage = stageView
+        stage.getLocationOnScreen(loc)
         val left = loc[0]
         val top = loc[1]
-        val right = left + binding.sonnetLyrics.width
-        val bottom = top + binding.sonnetLyrics.height
-        return x >= left && x <= right && y >= top + edge && y <= bottom - edge
+        val right = left + stage.width
+        val bottom: Float
+        val zoneTop: Float
+        if (currentEffect == LyricEffect.LUMIERE) {
+            zoneTop = top + binding.lumiereLyrics.stageTopPx
+            bottom = top + binding.lumiereLyrics.lyricStageBottom()
+        } else {
+            zoneTop = top + binding.sonnetLyrics.stageTopPx
+            bottom = top + binding.sonnetLyrics.lyricStageBottom()
+        }
+        return x >= left && x <= right && y >= zoneTop + edge && y <= bottom - edge
     }
 
     override fun finish() {
@@ -286,13 +359,15 @@ class PlayerActivity : AppCompatActivity() {
             binding.playerTopBar.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> {
                 topMargin = bars.top + (4 * dp).toInt()
             }
-            binding.sonnetLyrics.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> {
-                topMargin = bars.top
-            }
+            // 商籁与绘光两个 View 都全幅铺满父容器，不留状态栏或底栏边距，避免特效在 View 边缘被硬裁；
+            // 歌词排版所需的舞台边界单独通过 stageTopPx / stageBottomPx 传入。
+            systemBarTopPx = bars.top.toFloat()
+            binding.sonnetLyrics.stageTopPx = systemBarTopPx
+            binding.lumiereLyrics.stageTopPx = systemBarTopPx
             binding.playerNavGlass.updateLayoutParams<android.view.ViewGroup.MarginLayoutParams> {
                 bottomMargin = bars.bottom + (12 * dp).toInt()
             }
-            binding.sonnetLyrics.post { updateSonnetTopMask() }
+            binding.playerControls.post { updateSonnetTopMask() }
             insets
         }
         binding.playerRoot.requestApplyInsets()
@@ -302,43 +377,106 @@ class PlayerActivity : AppCompatActivity() {
         binding.playerSeekBar.thumbTintList = null
 
         binding.sonnetLyrics.onActiveLineChanged = { text -> updateLyricCaption(text) }
-        binding.sonnetLyrics.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+        binding.lumiereLyrics.onActiveLineChanged = { text -> updateLyricCaption(text) }
+        val stageLayoutListener = android.view.View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             val w = right - left
             val h = bottom - top
             val oldW = oldRight - oldLeft
             val oldH = oldBottom - oldTop
             updateSonnetTopMask()
-            if (w > 0 && h > 0 && (w != oldW || h != oldH) && currentProgram != null) {
-                val stageH = SonnetLyricsView.computeStageHeight(h.toFloat(), binding.sonnetLyrics.topMaskHeightPx).toInt()
-                if (kotlin.math.abs(w - currentBuiltW) > 24 || kotlin.math.abs(stageH - currentBuiltStageH) > 4) {
-                    binding.sonnetLyrics.removeCallbacks(rebuildScenesRunnable)
-                    binding.sonnetLyrics.postDelayed(rebuildScenesRunnable, 160)
+            if (w > 0 && h > 0 && (w != oldW || h != oldH) && lastRenderedUrl != null) {
+                if (!hasStageContent() || needsStageRebuild(w, h)) {
+                    stageView.removeCallbacks(rebuildScenesRunnable)
+                    stageView.postDelayed(rebuildScenesRunnable, 160)
                 }
             }
         }
+        binding.sonnetLyrics.addOnLayoutChangeListener(stageLayoutListener)
+        binding.lumiereLyrics.addOnLayoutChangeListener(stageLayoutListener)
+        binding.playerControls.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateSonnetTopMask()
+        }
     }
 
+    private fun hasStageContent(): Boolean =
+        if (currentEffect == LyricEffect.LUMIERE) currentLumiereScene != null else currentProgram != null
+
+    private fun needsStageRebuild(w: Int, h: Int): Boolean =
+        if (currentEffect == LyricEffect.LUMIERE) {
+            val stageH = binding.lumiereLyrics.lyricStageHeight().toInt()
+            kotlin.math.abs(w - currentBuiltLumiereW) > 24 || kotlin.math.abs(stageH - currentBuiltLumiereH) > 4 ||
+                kotlin.math.abs(binding.lumiereLyrics.topMaskHeightPx - currentBuiltLumiereTop) > 4f
+        } else {
+            val layoutH = binding.sonnetLyrics.lyricLayoutHeight()
+            val stageH = SonnetLyricsView.computeStageHeight(layoutH, binding.sonnetLyrics.topMaskHeightPx).toInt()
+            kotlin.math.abs(w - currentBuiltW) > 24 || kotlin.math.abs(stageH - currentBuiltStageH) > 4
+        }
+
     private fun updateSonnetTopMask() {
-        val h = binding.sonnetLyrics.height
-        if (h <= 0 || binding.playerTopBar.height <= 0) return
         val dp = resources.displayMetrics.density
-        val overlap = (binding.playerTopBar.bottom - binding.sonnetLyrics.top).coerceAtLeast(0)
-        val target = (overlap + 36 * dp).coerceAtMost(h * 0.34f)
-        if (kotlin.math.abs(target - binding.sonnetLyrics.topMaskHeightPx) > 4f) {
-            binding.sonnetLyrics.topMaskHeightPx = target
-            if (currentProgram != null) {
-                binding.sonnetLyrics.removeCallbacks(rebuildScenesRunnable)
-                binding.sonnetLyrics.postDelayed(rebuildScenesRunnable, 120)
+        if (currentEffect == LyricEffect.LUMIERE) {
+            val view = binding.lumiereLyrics
+            view.stageTopPx = systemBarTopPx
+            val bottom = (binding.playerControls.top - 4f * dp).coerceAtLeast(systemBarTopPx + 1f)
+            view.stageBottomPx = bottom
+            val stageH = view.lyricStageHeight()
+            if (stageH <= 1f || binding.playerTopBar.height <= 0) return
+            val overlap = (binding.playerTopBar.bottom - view.stageTopPx).coerceAtLeast(0f)
+            val target = (overlap + 36 * dp).coerceAtMost(stageH * 0.34f)
+            val stageHInt = stageH.toInt()
+            val stageChanged = kotlin.math.abs(stageHInt - lastLumiereStageH) > 4
+            val maskChanged = kotlin.math.abs(target - view.topMaskHeightPx) > 4f
+            lastLumiereStageH = stageHInt
+            if (maskChanged) view.topMaskHeightPx = target
+            if ((stageChanged || maskChanged) && lastRenderedUrl != null) {
+                view.removeCallbacks(rebuildScenesRunnable)
+                view.postDelayed(rebuildScenesRunnable, 120)
             }
+            return
+        }
+
+        val view = binding.sonnetLyrics
+        view.stageTopPx = systemBarTopPx
+        view.stageBottomPx = (binding.playerControls.top - 4f * dp).coerceAtLeast(view.stageTopPx + 1f)
+        val h = view.lyricLayoutHeight()
+        if (h <= 1f || binding.playerTopBar.height <= 0) return
+        val overlap = (binding.playerTopBar.bottom - view.stageTopPx).coerceAtLeast(0f)
+        val target = (overlap + 36 * dp).coerceAtMost(h * 0.34f)
+        val hInt = h.toInt()
+        val layoutChanged = kotlin.math.abs(hInt - lastSonnetLayoutH) > 4
+        val maskChanged = kotlin.math.abs(target - view.topMaskHeightPx) > 4f
+        lastSonnetLayoutH = hInt
+        if (maskChanged) view.topMaskHeightPx = target
+        if ((layoutChanged || maskChanged) && lastRenderedUrl != null) {
+            view.removeCallbacks(rebuildScenesRunnable)
+            view.postDelayed(rebuildScenesRunnable, 120)
         }
     }
 
     private var lastPlayIconRes = -1
 
+    private var navLensSession = 0
+
     private fun setupPlayerNavBar() {
-        binding.navPrevSlot.setOnClickListener { playerViewModel.previous() }
-        binding.navToggleSlot.setOnClickListener { playerViewModel.togglePlayPause() }
-        binding.navNextSlot.setOnClickListener { playerViewModel.next() }
+        // 常驻小玻璃胶囊默认固定在播放/暂停槽；切歌反馈结束后也回到这里。
+        binding.playerNavGlass.post {
+            if (!isFinishing && !isDestroyed) {
+                binding.playerNavGlass.tabAnchorView = binding.navToggleSlot
+            }
+        }
+
+        binding.navPrevSlot.setOnClickListener {
+            playPlayerBarFeedback(binding.navPrevSlot, -1)
+            playerViewModel.previous()
+        }
+        binding.navToggleSlot.setOnClickListener {
+            playPlayerBarFeedback(binding.navToggleSlot, 0)
+            playerViewModel.togglePlayPause()
+        }
+        binding.navNextSlot.setOnClickListener {
+            playPlayerBarFeedback(binding.navNextSlot, 1)
+            playerViewModel.next()
+        }
         binding.navCoverSlot.setOnClickListener { finish() }
 
         val dp = resources.displayMetrics.density
@@ -348,6 +486,62 @@ class PlayerActivity : AppCompatActivity() {
             .setDuration(260L)
             .setInterpolator(DecelerateInterpolator())
             .start()
+    }
+
+    /**
+     * 底栏果冻晃动 + 小玻璃胶囊反馈：
+     * - 播放/暂停：胶囊在播放/暂停槽原地弹性放大后收回；
+     * - 上一首/下一首：小胶囊透镜先弹向目标槽，随即弹回播放/暂停槽，最终常驻胶囊始终停在暂停槽。
+     */
+    private fun playPlayerBarFeedback(targetSlot: android.view.View, direction: Int) {
+        val bar = binding.playerNavGlass
+        val pauseSlot = binding.navToggleSlot
+        val isPauseTarget = targetSlot === pauseSlot
+        com.ran.kk_music_player.ui.glass.NavLens.jiggle(bar, direction)
+
+        if (com.ran.kk_music_player.ui.glass.NavLens.supported(this) && bar.width > 0) {
+            val session = ++navLensSession
+            bar.suppressTabGlass = true
+            if (isPauseTarget) {
+                val pauseX = com.ran.kk_music_player.ui.glass.NavLens.centreInBar(pauseSlot, bar)
+                binding.navLens.play(bar, pauseX, pauseSlot) {
+                    bar.post {
+                        if (session != navLensSession || isFinishing || isDestroyed) return@post
+                        bar.tabAnchorView = pauseSlot
+                        bar.suppressTabGlass = false
+                        bar.invalidate()
+                    }
+                }
+            } else {
+                val fromX = com.ran.kk_music_player.ui.glass.NavLens.centreInBar(pauseSlot, bar)
+                binding.navLens.play(bar, fromX, targetSlot) {
+                    bar.post {
+                        if (session != navLensSession || isFinishing || isDestroyed) return@post
+                        val backFromX = com.ran.kk_music_player.ui.glass.NavLens.centreInBar(targetSlot, bar)
+                        binding.navLens.play(bar, backFromX, pauseSlot) {
+                            bar.post {
+                                if (session != navLensSession || isFinishing || isDestroyed) return@post
+                                bar.tabAnchorView = pauseSlot
+                                bar.suppressTabGlass = false
+                                bar.invalidate()
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            bar.tabAnchorView = pauseSlot
+            bar.suppressTabGlass = false
+            bar.invalidate()
+        }
+    }
+
+    private fun applyModeButtonsVisibility() {
+        val visible = com.ran.kk_music_player.playback.PlaybackPrefs.loadShuffleButtonsVisible(this)
+        val targetVisibility = if (visible) android.view.View.VISIBLE else android.view.View.GONE
+        binding.seqGlass.visibility = targetVisibility
+        binding.shuffleGlass.visibility = targetVisibility
+        binding.playerControls.post { updateSonnetTopMask() }
     }
 
     private fun renderPlayerNavCover(state: PlayerUiState) {
@@ -484,8 +678,8 @@ class PlayerActivity : AppCompatActivity() {
     private fun setupControls() {
         binding.buttonSequential.setOnClickListener { playerViewModel.setShuffleEnabled(false) }
         binding.buttonShuffle.setOnClickListener { playerViewModel.setShuffleEnabled(true) }
-
         listOf(binding.buttonSequential, binding.buttonShuffle).forEach { it.imageTintList = null }
+        applyModeButtonsVisibility()
 
         binding.playerSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
@@ -538,7 +732,11 @@ class PlayerActivity : AppCompatActivity() {
         }
         binding.textDuration.text = formatTime((state.duration / 1000L).toInt())
 
-        if (currentProgram != null && binding.sonnetLyrics.width > 0) {
+        if (currentEffect == LyricEffect.LUMIERE) {
+            if (currentLumiereScene != null && binding.lumiereLyrics.width > 0) {
+                binding.lumiereLyrics.updatePlayback(state.position, state.isPlaying)
+            }
+        } else if (currentProgram != null && binding.sonnetLyrics.width > 0) {
             binding.sonnetLyrics.updatePlayback(state.position, state.isPlaying)
         }
 
@@ -556,19 +754,24 @@ class PlayerActivity : AppCompatActivity() {
         lyricsJob?.cancel()
         sceneBuildJob?.cancel()
         binding.sonnetLyrics.removeCallbacks(rebuildScenesRunnable)
+        binding.lumiereLyrics.removeCallbacks(rebuildScenesRunnable)
 
         val url = state.mediaUrl
         currentProgram = null
         currentBuiltScenes = emptyList()
+        currentLumiereScene = null
+        currentSourceLines = emptyList()
         currentAlbumName = null
         isInstrumentalLyrics = false
         if (url == null) {
             binding.sonnetLyrics.setProgram(null, emptyList(), "", "", null)
+            binding.lumiereLyrics.setScene(null, "", "", null)
             binding.textSonnetCaption.alpha = 0f
             return
         }
 
         binding.sonnetLyrics.setProgram(null, emptyList(), state.title, state.artist, null)
+        binding.lumiereLyrics.setScene(null, state.title, state.artist, null)
         binding.textSonnetCaption.text = "加载歌词…"
         binding.textSonnetCaption.alpha = 1f
 
@@ -576,45 +779,38 @@ class PlayerActivity : AppCompatActivity() {
             val res = LyricsRepository.load(applicationContext, url, state.isCloud, state.duration)
             if (lastRenderedUrl != url || isFinishing || isDestroyed) return@launch
 
-            val durationSec = if (state.duration > 0L) state.duration / 1000.0 else 180.0
+            currentDurationSec = if (state.duration > 0L) state.duration / 1000.0 else 180.0
             isInstrumentalLyrics = res.lines.isEmpty()
-            val sourceLines = if (res.lines.isNotEmpty()) res.lines else {
-                val count = kotlin.math.ceil(durationSec / 8.0).toInt().coerceIn(6, 60)
-                SonnetProgramCompiler.virtualInstrumentalLines(count)
-            }
+            currentSourceLines = res.lines
             currentAlbumName = res.album
-            val title = state.title
-            val artist = state.artist
-
-            val w = binding.sonnetLyrics.width.coerceAtLeast(resources.displayMetrics.widthPixels)
-            val h = binding.sonnetLyrics.height.coerceAtLeast((resources.displayMetrics.heightPixels * 0.52f).toInt())
-            val stageH = SonnetLyricsView.computeStageHeight(h.toFloat(), binding.sonnetLyrics.topMaskHeightPx).toInt()
-            val built = withContext(Dispatchers.Default) {
-                val portrait = h >= w
-                val program = SonnetProgramCompiler.compile(
-                    sourceLines, url,
-                    maxLinesPerShot = if (portrait) 2 else 4,
-                    maxShotSeconds = if (portrait) 5.5 else 6.0
-                )
-                val scenes = SonnetSceneBuilder.build(program, w, stageH, backgroundMeasurer)
-                Pair(program, scenes)
-            }
-            if (lastRenderedUrl != url || isFinishing || isDestroyed) return@launch
-            currentProgram = built.first
-            currentBuiltScenes = built.second
-            currentBuiltW = w
-            currentBuiltH = h
-            currentBuiltStageH = stageH
-            pushScenesToView(title, artist)
-            binding.sonnetLyrics.post { rebuildScenesIfNeeded(force = false) }
+            rebuildScenesIfNeeded(force = true)
+            stageView.post { rebuildScenesIfNeeded(force = false) }
         }
     }
 
+    /** 按当前动效把编译好的舞台推给对应的 View。 */
     private fun pushScenesToView(title: String, artist: String) {
-        val program = currentProgram ?: return
         val state = playerViewModel.uiState.value
-        binding.sonnetLyrics.captionFallbackOriginal =
-            com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
+        val fallback = com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
+        if (currentEffect == LyricEffect.LUMIERE) {
+            val scene = currentLumiereScene ?: return
+            binding.lumiereLyrics.captionFallbackOriginal = fallback
+            binding.lumiereLyrics.setScene(scene, title, artist, currentAlbumName, currentAccentColor)
+            binding.lumiereLyrics.updatePlayback(state?.position ?: 0L, state?.isPlaying ?: false)
+            if (isInstrumentalLyrics) {
+                updateLyricCaption("♪")
+            } else {
+                updateLyricCaption(
+                    scene.program.activeTranslationAt(
+                        (state?.position ?: 0L) / 1000.0,
+                        binding.lumiereLyrics.captionFallbackOriginal
+                    )
+                )
+            }
+            return
+        }
+        val program = currentProgram ?: return
+        binding.sonnetLyrics.captionFallbackOriginal = fallback
         binding.sonnetLyrics.setProgram(program, currentBuiltScenes, title, artist, currentAlbumName, currentAccentColor)
         binding.sonnetLyrics.updatePlayback(state?.position ?: 0L, state?.isPlaying ?: false)
         if (isInstrumentalLyrics) {
@@ -630,37 +826,75 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     private fun rebuildScenesIfNeeded(force: Boolean) {
-        val program = currentProgram ?: return
-        val w = binding.sonnetLyrics.width
-        val h = binding.sonnetLyrics.height
-        if (w < 100 || h < 100) return
-        val stageH = SonnetLyricsView.computeStageHeight(h.toFloat(), binding.sonnetLyrics.topMaskHeightPx).toInt()
-        if (!force && kotlin.math.abs(w - currentBuiltW) < 24 && kotlin.math.abs(stageH - currentBuiltStageH) < 4) return
-
         val url = lastRenderedUrl ?: return
+        val view = stageView
+        val w = view.width
+        val h = view.height
+        if (w < 100 || h < 100) return
         val state = playerViewModel.uiState.value
         val title = state?.title.orEmpty()
         val artist = state?.artist.orEmpty()
+        val effect = currentEffect
+        if (!force && !needsStageRebuild(w, h) && hasStageContent()) return
+
         sceneBuildJob?.cancel()
         sceneBuildJob = lifecycleScope.launch {
-            val scenes = withContext(Dispatchers.Default) {
-                SonnetSceneBuilder.build(program, w, stageH, backgroundMeasurer)
+            if (effect == LyricEffect.LUMIERE) {
+                val topInset = binding.lumiereLyrics.topMaskHeightPx
+                val sceneH = binding.lumiereLyrics.lyricStageHeight().toInt().coerceAtLeast(1)
+                val scene = withContext(Dispatchers.Default) {
+                    val program = LumiereProgramCompiler.compile(currentSourceLines, url, currentDurationSec)
+                    LumiereSceneBuilder.build(program, w, sceneH, topInset, LumiereLyricsView.TYPEFACE, lumiereMeasurer)
+                }
+                if (!isStageStillValid(url, effect)) return@launch
+                currentLumiereScene = scene
+                currentBuiltLumiereW = w
+                currentBuiltLumiereH = sceneH
+                currentBuiltLumiereTop = topInset
+                lastLumiereStageH = sceneH
+                pushScenesToView(title, artist)
+            } else {
+                val sourceLines = if (currentSourceLines.isNotEmpty()) {
+                    currentSourceLines
+                } else {
+                    val count = kotlin.math.ceil(currentDurationSec / 8.0).toInt().coerceIn(6, 60)
+                    SonnetProgramCompiler.virtualInstrumentalLines(count)
+                }
+                val layoutH = binding.sonnetLyrics.lyricLayoutHeight()
+                val stageH = SonnetLyricsView.computeStageHeight(layoutH, binding.sonnetLyrics.topMaskHeightPx).toInt()
+                val portrait = layoutH >= w
+                val program = currentProgram ?: withContext(Dispatchers.Default) {
+                    SonnetProgramCompiler.compile(
+                        sourceLines, url,
+                        maxLinesPerShot = if (portrait) 2 else 4,
+                        maxShotSeconds = if (portrait) 5.5 else 6.0
+                    )
+                }
+                val scenes = withContext(Dispatchers.Default) {
+                    SonnetSceneBuilder.build(program, w, stageH, backgroundMeasurer)
+                }
+                if (!isStageStillValid(url, effect)) return@launch
+                currentProgram = program
+                currentBuiltScenes = scenes
+                currentBuiltW = w
+                currentBuiltH = layoutH.toInt()
+                currentBuiltStageH = stageH
+                lastSonnetLayoutH = layoutH.toInt()
+                pushScenesToView(title, artist)
             }
-            if (lastRenderedUrl != url || currentProgram !== program || isFinishing || isDestroyed) return@launch
-            currentBuiltScenes = scenes
-            currentBuiltW = w
-            currentBuiltH = h
-            currentBuiltStageH = stageH
-            pushScenesToView(title, artist)
         }
     }
+
+    private fun isStageStillValid(url: String, effect: LyricEffect): Boolean =
+        lastRenderedUrl == url && currentEffect == effect && !isFinishing && !isDestroyed
 
     private fun updateLyricCaption(text: String?) {
         // 始终保持占位与高度不变，只用 alpha 淡入淡出，避免歌词间隙上下 UI 抖动与舞台高度重建
         val captionView = binding.textSonnetCaption
+        val emptyLabel = if (currentEffect == LyricEffect.LUMIERE) "暂无歌词 · 绘光" else "暂无歌词 · Sonnet"
         val targetAlpha: Float = when {
             isInstrumentalLyrics -> {
-                if (captionView.text.toString() != "暂无歌词 · Sonnet") captionView.text = "暂无歌词 · Sonnet"
+                if (captionView.text.toString() != emptyLabel) captionView.text = emptyLabel
                 1f
             }
             text.isNullOrBlank() -> 0f
@@ -711,7 +945,7 @@ class PlayerActivity : AppCompatActivity() {
     private fun loadBackgroundCover(source: Any) {
         Glide.with(this)
             .load(source)
-            .apply(bitmapTransform(BlurTransformation(25, 4)))
+            .apply(bitmapTransform(BlurTransformation(18, 4)))
             .placeholder(R.drawable.gradient_bg)
             .error(R.drawable.gradient_bg)
             .into(binding.bgAlbumArt)
@@ -722,6 +956,7 @@ class PlayerActivity : AppCompatActivity() {
             if (accent != null && lastRenderedUrl == expectedUrl) {
                 currentAccentColor = accent
                 binding.sonnetLyrics.setAccentColor(accent)
+                binding.lumiereLyrics.setAccentColor(accent)
             }
         }
     }
@@ -779,6 +1014,7 @@ class PlayerActivity : AppCompatActivity() {
         lyricsJob?.cancel()
         sceneBuildJob?.cancel()
         binding.sonnetLyrics.removeCallbacks(rebuildScenesRunnable)
+        binding.lumiereLyrics.removeCallbacks(rebuildScenesRunnable)
         super.onDestroy()
     }
 

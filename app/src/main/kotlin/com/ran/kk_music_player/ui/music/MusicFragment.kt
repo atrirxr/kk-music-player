@@ -41,6 +41,7 @@ class MusicFragment : Fragment(), SongAdapter.OnItemClickListener {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
             if (isGranted) loadSongs()
             else Toast.makeText(activity, "需要读取音频文件的权限", Toast.LENGTH_SHORT).show()
+            (activity as? com.ran.kk_music_player.MainActivity)?.requestNotificationPermissionIfNeeded()
         }
 
     override fun onCreateView(
@@ -69,6 +70,12 @@ class MusicFragment : Fragment(), SongAdapter.OnItemClickListener {
             insets
         }
         checkPermissionAndLoadSongs()
+        com.ran.kk_music_player.ui.theme.ThemeColor.applyToViewTree(view)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        _binding?.let { com.ran.kk_music_player.ui.theme.ThemeColor.applyToViewTree(it.root) }
     }
 
     private fun checkPermissionAndLoadSongs() {
@@ -82,6 +89,7 @@ class MusicFragment : Fragment(), SongAdapter.OnItemClickListener {
             PackageManager.PERMISSION_GRANTED
         ) {
             loadSongs()
+            (activity as? com.ran.kk_music_player.MainActivity)?.requestNotificationPermissionIfNeeded()
         } else {
             permissionLauncher.launch(permission)
         }

@@ -65,6 +65,7 @@ class CloudFragment : Fragment(), CloudSongAdapter.OnItemClickListener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        com.ran.kk_music_player.ui.theme.ThemeColor.applyToViewTree(view)
         credentialStore = CredentialStore(requireContext())
         coverRepository = CloudCoverRepository(requireContext())
 
@@ -96,6 +97,11 @@ class CloudFragment : Fragment(), CloudSongAdapter.OnItemClickListener {
         } else {
             loadSavedCredentials()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        _binding?.let { com.ran.kk_music_player.ui.theme.ThemeColor.applyToViewTree(it.root) }
     }
 
     private fun loadSavedCredentials() {

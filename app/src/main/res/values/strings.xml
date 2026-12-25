@@ -32,6 +32,14 @@
     <string name="cloud_parent_directory">返回上级目录</string>
     <string name="settings_title">设置</string>
     <string name="settings_subtitle">个性化配置</string>
+    <string name="settings_group_playback">播放</string>
+    <string name="settings_group_lyrics">歌词</string>
+    <string name="settings_group_interface">界面</string>
+    <string name="settings_group_about">关于</string>
+    <string name="lyric_effect_title">歌词动效</string>
+    <string name="lyric_effect_subtitle">商籁：分镜排版的动态歌词 · 绘光：体积光与逐字点亮</string>
+    <string name="lyric_effect_sonnet">商籁</string>
+    <string name="lyric_effect_lumiere">绘光</string>
     <string name="cloud_trust_self_signed">信任自签名 HTTPS 证书（仅当前服务器）</string>
     <string name="volume_ratio">%1$d/%2$d</string>
     <string name="local_music_title">本地音乐</string>
@@ -49,8 +57,21 @@
     <string name="lyric_caption_fallback_title">小歌词无译文时显示原文</string>
     <string name="lyric_caption_fallback_subtitle">歌词页标题下方：当前行没有译文时显示该行原文，关闭则仅显示译文</string>
     <string name="nav_idle_title">导航栏自动收缩</string>
-    <string name="nav_idle_subtitle">无操作后收缩为胶囊的等待时长</string>
+    <string name="nav_idle_subtitle">无操作后收缩为胶囊的等待时长（滑动档位调节）</string>
     <string name="nav_idle_value">%1$d 秒</string>
+    <string name="nav_idle_never">不收缩</string>
+    <string name="theme_color_title">主题色</string>
+    <string name="theme_color_subtitle">替换默认红色的强调色（图标、滑块与选中态）</string>
+    <string name="theme_color_custom">自定义颜色</string>
+    <string name="theme_color_reset">恢复默认红</string>
     <string name="nav_fold_expand">展开导航栏</string>
     <string name="now_playing_indicator">正在播放</string>
+    <string name="notification_bar_title">通知栏播放控制</string>
+    <string name="shuffle_mode_title">随机播放</string>
+    <string name="shuffle_mode_subtitle">开启后打乱歌曲顺序，关闭则为顺序播放</string>
+    <string name="shuffle_buttons_visible_title">播放模式按钮</string>
+    <string name="shuffle_buttons_visible_subtitle">在播放页显示顺序 / 随机两个圆形玻璃按钮</string>
+    <string name="notification_bar_subtitle">在通知栏显示播放卡片与按钮；关闭后隐藏卡片，不影响后台播放</string>
+    <string name="status_bar_hidden_title">隐藏顶部状态栏</string>
+    <string name="status_bar_hidden_subtitle">隐藏顶部时间、信号与电量图标；从屏幕顶部下滑可临时呼出</string>
 </resources>

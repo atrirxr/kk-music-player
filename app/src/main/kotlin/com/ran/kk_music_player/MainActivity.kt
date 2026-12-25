@@ -19,6 +19,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.RecyclerView
@@ -61,6 +62,7 @@ class MainActivity : AppCompatActivity() {
 
     private var navCoverKey: String? = null
 
+    private var notificationPermissionRequested = false
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
@@ -69,17 +71,11 @@ class MainActivity : AppCompatActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applyStatusBarPreference()
 
         LiquidNavBar.applyMainBar(binding.navGlass, binding.navView)
         navFold = NavFold(binding.navGlass, binding.navView)
         navPillDrawable = binding.navView.itemBackground
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
-            android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
 
         // 液态玻璃采样层：底栏与顶栏雾面都在 GlassSource 外部，采样内部滚动内容
         binding.navGlass.setSource(binding.glassSource)
@@ -140,6 +136,17 @@ class MainActivity : AppCompatActivity() {
         iconView.scaleType = ImageView.ScaleType.CENTER_CROP
         navCoverKey = null
         playerViewModel.uiState.value?.let { renderNavCover(it) }
+    }
+
+    /** 本地音乐权限流程结束后再请求通知权限，避免两个权限弹窗并发导致音频权限弹窗被系统关闭。 */
+    fun requestNotificationPermissionIfNeeded() {
+        if (notificationPermissionRequested) return
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
+        notificationPermissionRequested = true
+        notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     private fun fragmentFor(id: Int): Fragment? = when (id) {
@@ -233,11 +240,25 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyStatusBarPreference()
         binding.homeEffect.setHome(true)
         binding.homeEffect.setPaused(false)
         navFold.onResume()
         navCoverKey = null // 重新检查云端封面是否已在后台缓存完成
         playerViewModel.uiState.value?.let { renderNavCover(it) }
+    }
+
+    /** 按设置隐藏或恢复顶部状态栏；隐藏时支持顶部下滑临时呼出。 */
+    fun applyStatusBarPreference() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (com.ran.kk_music_player.ui.glass.NavPrefs.statusBarHidden(this)) {
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        } else {
+            controller.show(WindowInsetsCompat.Type.statusBars())
+        }
+        binding.root.post { ViewCompat.requestApplyInsets(binding.root) }
     }
 
     override fun onPause() {

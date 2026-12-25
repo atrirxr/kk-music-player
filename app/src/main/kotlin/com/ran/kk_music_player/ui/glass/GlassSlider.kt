@@ -73,7 +73,7 @@ class GlassSlider @JvmOverloads constructor(
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private val railColor = ContextCompat.getColor(context, R.color.glass_switch_off)
-    private val fillColor = ContextCompat.getColor(context, R.color.glass_accent)
+    private val fillColor: Int get() = com.ran.kk_music_player.ui.theme.ThemeColor.accent(context)
 
     private val positionHolder = FloatValueHolder(0f)
     private val liftHolder = FloatValueHolder(0f)

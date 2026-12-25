@@ -41,6 +41,8 @@ object LiquidNavBar {
 
     fun applyPlayerBar(bar: GlassView, row: View) {
         applyBarBase(bar)
+        // 只加边缘白色折射高光，不加自发光内光晕（列表页不开启）。
+        bar.setBarHighlightBoost(1f)
         setHeight(row, Math.round(LIQUID_NAV_DP * bar.resources.displayMetrics.density))
     }
 

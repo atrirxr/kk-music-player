@@ -8,7 +8,8 @@
     android:layout_height="match_parent"
     android:background="@color/glass_background_player">
 
-    <!-- 被玻璃按钮采样的模糊封面层 -->
+    <!-- 被玻璃按钮与底部液态玻璃栏采样的内容层：包含封面底、歌词舞台与光场特效，
+         让底部导航栏像列表页一样实时折射背后的动态歌词与光效 -->
     <com.ran.kk_music_player.ui.glass.GlassSource
         android:id="@+id/playerGlassSource"
         android:layout_width="0dp"
@@ -31,18 +32,22 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:background="@drawable/sonnet_bg_scrim" />
-    </com.ran.kk_music_player.ui.glass.GlassSource>
 
-    <!-- 商籁动态歌词舞台（上界到状态栏下方，顶部区域做渐变模糊遮罩） -->
-    <com.ran.kk_music_player.ui.sonnet.SonnetLyricsView
-        android:id="@+id/sonnetLyrics"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_marginBottom="4dp"
-        app:layout_constraintBottom_toTopOf="@id/playerControls"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        <!-- 商籁动态歌词舞台（在 GlassSource 内使用 match_parent，保持全幅覆盖） -->
+        <com.ran.kk_music_player.ui.sonnet.SonnetLyricsView
+            android:id="@+id/sonnetLyrics"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent" />
+
+        <!-- 绘光歌词舞台（与播放页共用封面背景；与商籁二选一，由设置页切换） -->
+        <com.ran.kk_music_player.ui.lumiere.LumiereLyricsView
+            android:id="@+id/lumiereLyrics"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent"
+            android:visibility="gone" />
+    </com.ran.kk_music_player.ui.glass.GlassSource>
 
     <!-- 顶部留白区域：保持歌词舞台顶部遮罩高度，不显示返回按钮或拖拽横杠 -->
     <FrameLayout
@@ -83,7 +88,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:contentDescription="@string/prevbtn"
                 android:focusable="true">
@@ -104,7 +109,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:contentDescription="@string/play_btn_image"
                 android:focusable="true">
@@ -125,7 +130,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:contentDescription="@string/nextbtn"
                 android:focusable="true">
@@ -146,7 +151,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackgroundBorderless"
+                android:background="@android:color/transparent"
                 android:clickable="true"
                 android:contentDescription="@string/nav_play"
                 android:focusable="true">
@@ -216,6 +221,7 @@
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_marginEnd="10dp"
+                android:visibility="visible"
                 app:glassCornerRadius="20dp"
                 app:glassLiquid="true"
                 app:glassTint="@color/glass_player_tint">
@@ -224,18 +230,18 @@
                     android:id="@+id/buttonSequential"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@android:color/transparent"
                     android:contentDescription="顺序播放"
                     android:padding="9dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_sequential_on_24"
-                    app:tint="@android:color/white" />
+                    android:src="@drawable/ic_sequential_on_24" />
             </com.ran.kk_music_player.ui.glass.GlassView>
 
             <com.ran.kk_music_player.ui.glass.GlassView
                 android:id="@+id/shuffleGlass"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
+                android:visibility="visible"
                 app:glassCornerRadius="20dp"
                 app:glassLiquid="true"
                 app:glassTint="@color/glass_player_tint">
@@ -244,12 +250,11 @@
                     android:id="@+id/buttonShuffle"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:background="@android:color/transparent"
                     android:contentDescription="随机播放"
                     android:padding="9dp"
                     android:scaleType="fitCenter"
-                    android:src="@drawable/ic_shuffle_24"
-                    app:tint="@android:color/white" />
+                    android:src="@drawable/ic_shuffle_24" />
             </com.ran.kk_music_player.ui.glass.GlassView>
         </LinearLayout>
 
@@ -308,5 +313,15 @@
         </LinearLayout>
 
     </LinearLayout>
+
+    <!-- 与列表页同款的液态玻璃小胶囊透镜（点击播放/切歌时滑过底栏并果冻回弹） -->
+    <com.ran.kk_music_player.ui.glass.NavLens
+        android:id="@+id/navLens"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:elevation="12dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

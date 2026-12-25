@@ -49,3 +49,9 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Qoder pasted input images
+.qoder-input-images/
+
+# Kotlin Gradle session dir
+.kotlin/
