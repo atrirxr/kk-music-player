@@ -14,6 +14,8 @@ class CloudSongAdapter(
     private val listener: OnItemClickListener
 ) : RecyclerView.Adapter<CloudSongAdapter.ViewHolder>() {
 
+    private var nowPlayingMedia: String? = null
+
     interface OnItemClickListener {
         fun onFileClick(position: Int)
         fun onFolderClick(position: Int)
@@ -21,6 +23,12 @@ class CloudSongAdapter(
 
     fun updateFiles(newFiles: List<CloudFile>) {
         files = newFiles
+        notifyDataSetChanged()
+    }
+
+    fun setNowPlayingMedia(mediaUrl: String?) {
+        if (nowPlayingMedia == mediaUrl) return
+        nowPlayingMedia = mediaUrl
         notifyDataSetChanged()
     }
 
@@ -42,6 +50,10 @@ class CloudSongAdapter(
         val file = files[position]
         val context = holder.binding.root.context
         holder.binding.textTitle.text = if (file.isDirectory) file.name else file.displayTitle()
+        bindNowPlayingIndicator(
+            holder.binding.imageNowPlaying,
+            !file.isDirectory && file.directUrl != null && file.directUrl == nowPlayingMedia
+        )
 
         if (file.isDirectory) {
             if (file.name == "..") holder.binding.textArtist.setText(R.string.cloud_parent_directory)

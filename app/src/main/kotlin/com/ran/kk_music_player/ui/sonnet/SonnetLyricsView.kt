@@ -51,6 +51,13 @@ class SonnetLyricsView @JvmOverloads constructor(
 
     var onActiveLineChanged: ((String?) -> Unit)? = null
 
+    var captionFallbackOriginal: Boolean = false
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
     private var program: SonnetProgram? = null
     private var paragraphs: List<SonnetParagraphScenes> = emptyList()
     private var songTitle: String = ""
@@ -308,7 +315,7 @@ class SonnetLyricsView @JvmOverloads constructor(
         val h = height.toFloat()
         val time = currentTimeSec()
 
-        val translation = prog.activeTranslationAt(time)
+        val translation = prog.activeTranslationAt(time, captionFallbackOriginal)
         if (translation != lastCaptionText) {
             lastCaptionText = translation
             onActiveLineChanged?.invoke(translation)

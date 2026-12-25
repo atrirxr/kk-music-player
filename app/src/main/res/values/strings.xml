@@ -40,5 +40,17 @@
     <string name="liquid_glass_subtitle">透镜折射、镜面高光与弹性动效</string>
     <string name="snow_effect_title">雪花背景</string>
     <string name="snow_effect_subtitle">飘落的三层景深雪花背景，省电模式下暂停</string>
+    <string name="lyric_format_order_title">本地歌词格式优先级</string>
+    <string name="lyric_format_order_subtitle">%1$s 优先 · .fia 始终最优先</string>
+    <string name="lyric_format_order_dialog_title">本地歌词格式优先级</string>
+    <string name="lyric_format_order_hint">同名歌词文件按列表从上到下选用，.fia 始终最优先；翻译歌词 .t.lrc / .t.vtt 跟随对应格式。</string>
+    <string name="lyric_format_order_move_up">上移</string>
+    <string name="lyric_format_order_move_down">下移</string>
+    <string name="lyric_caption_fallback_title">小歌词无译文时显示原文</string>
+    <string name="lyric_caption_fallback_subtitle">歌词页标题下方：当前行没有译文时显示该行原文，关闭则仅显示译文</string>
+    <string name="nav_idle_title">导航栏自动收缩</string>
+    <string name="nav_idle_subtitle">无操作后收缩为胶囊的等待时长</string>
+    <string name="nav_idle_value">%1$d 秒</string>
     <string name="nav_fold_expand">展开导航栏</string>
+    <string name="now_playing_indicator">正在播放</string>
 </resources>

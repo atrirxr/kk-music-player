@@ -10,19 +10,23 @@ kk player 是在既有开源项目基础上重构、移植并新增功能而成�
   - 使用方式：kk player 基于该项目的 Android 音乐播放器架构与早期 Java 代码二次开发，保留了 MediaStore 本地曲库、WebDAV 云音乐、Media3 `MediaSessionService` 后台播放、波形进度条和 Material 3 界面等基础思路。当前版本的 Kotlin 重构、液态玻璃 UI、商籁歌词 PV、云盘标签与内嵌歌词解析、凭据加密、队列与封面缓存等均为后续新增或改写。
   - 相关代码：`app/src/main/kotlin/com/ran/kk_music_player/` 下主界面、播放服务、数据层与列表适配器等。
 
-## 2. Folia 商籁可视化歌词
+## 2. Folia 商籁可视化歌词与本地歌词解析
 
 - **Folia** — © chthollyphile and Folia contributors
   - 来源：https://github.com/chthollyphile/folia-major
-  - 原始位置：`src/components/visualizer/sonnet/`（TypeScript / PixiJS）
+  - 原始位置：`src/components/visualizer/sonnet/`（TypeScript / PixiJS）、`src/utils/lyrics/`、`src/services/localMusicService.ts`
   - 许可：**GNU Affero General Public License v3.0 (AGPL-3.0)**，许可证全文见 [`licenses/Folia-AGPL-3.0.txt`](licenses/Folia-AGPL-3.0.txt)
-  - 使用方式：移植为 Kotlin / Android Canvas 原生渲染引擎，包括节目编译、分镜排版、字体排版、字形运动、镜头跟踪、几何/粒子装饰、转场、片尾字幕海报与 La Folia 五线谱纯音乐动画，并针对移动端歌词解析、WebDAV 内嵌歌词和双语原文/译文分离做了修改。
+  - 使用方式：商籁部分移植为 Kotlin / Android Canvas 原生渲染引擎，包括节目编译、分镜排版、字体排版、字形运动、镜头跟踪、几何/粒子装饰、转场、片尾字幕海报与 La Folia 五线谱纯音乐动画；本地歌词部分移植格式优先级、歌词文件解码（GB18030 / KRC 解密）、sidecar 查找、LRC / 增强 LRC / VTT / TTML / QRC / YRC / KRC / AWLRC / `.fia` 解析、内嵌多轨归一与来源选择，并针对移动端歌词解析、WebDAV 内嵌歌词和双语原文/译文分离做了修改。
   - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/ui/sonnet/`
     - `SonnetMath.kt`
     - `SonnetProgram.kt`
     - `SonnetSceneModel.kt`
     - `SonnetTypography.kt`
     - `SonnetLyricsView.kt`
+  - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/data/lyrics/`
+    - `LyricFormatOrder.kt`、`LyricFileDecoding.kt`、`LyricFormatDetection.kt`
+    - `LyricParserCore.kt`、`TtmlLyricParser.kt`、`AwlrcContainer.kt`、`FoliaLyricDocument.kt`
+    - `LocalSongLyrics.kt`、`SidecarLyricLocator.kt`、`EmbeddedLyricsExtractor.kt`、`LyricsRepository.kt`
   - 各文件头部也保留了来源、版权与许可注释。
 
 ## 3. meetube / MeeTube 液态玻璃与雪花效果
@@ -30,7 +34,7 @@ kk player 是在既有开源项目基础上重构、移植并新增功能而成�
 - **meetube / MeeTube** — Copyright (C) 2026-present yashoncode
   - 来源：https://github.com/yashoncode/meetube
   - 许可：**GNU General Public License v3.0 (GPL-3.0)**，许可证全文见 [`licenses/meetube-GPL-3.0.txt`](licenses/meetube-GPL-3.0.txt)
-  - 使用方式：将其 Java 液态玻璃组件移植并改写为 Kotlin，用于本应用的透明折射底栏、胶囊导航、滑块、空闲折叠、滚动隐藏和三层景深雪花背景；具体实现结合了 kk player 的界面尺寸与交互做了调整。
+  - 使用方式：将其 Java 液态玻璃组件移植并改写为 Kotlin，用于本应用的透明折射底栏、胶囊导航、滑块、空闲折叠、滚动隐藏和三层景深雪花背景；具体实现结合了 kk player 的界面尺寸与交互做了调整。另直接复用其 Glass orb 加载动画（`avd_glass_orb.xml`）作为歌曲列表中当前播放歌曲的标识。
   - 涉及文件：`app/src/main/kotlin/com/ran/kk_music_player/ui/glass/`
     - `Glass.kt`（全局开关与省电模式降级）
     - `GlassSource.kt`（RenderNode 采样内容层）
@@ -42,6 +46,7 @@ kk player 是在既有开源项目基础上重构、移植并新增功能而成�
     - `NavFold.kt`（空闲椭圆折叠与参考 `NavHider` 的滚动收起/展开）
     - `MotionTokens.kt`（运动曲线与弹簧插值）
     - `HomeEffectView.kt`（由 `HomeEffect` 迁移的雪花背景）
+  - 另涉及文件：`app/src/main/res/drawable/avd_glass_orb.xml`（Glass orb 动画资源，来自 meetube `res/drawable/avd_glass_orb.xml`）与 `app/src/main/kotlin/com/ran/kk_music_player/ui/adapter/NowPlayingIndicator.kt`（当前播放标识绑定）
   - 各文件头部也保留了来源、版权与许可注释。
 
 ## 4. Kyant backdrop 折射着色器

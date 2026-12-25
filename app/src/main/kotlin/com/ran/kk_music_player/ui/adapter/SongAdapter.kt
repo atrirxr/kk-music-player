@@ -14,12 +14,20 @@ class SongAdapter(
     private val listener: OnItemClickListener
 ) : RecyclerView.Adapter<SongAdapter.SongViewHolder>() {
 
+    private var nowPlayingMedia: String? = null
+
     fun interface OnItemClickListener {
         fun onItemClick(position: Int)
     }
 
     fun updateSongs(newSongs: List<Song>) {
         songs = newSongs
+        notifyDataSetChanged()
+    }
+
+    fun setNowPlayingMedia(mediaUrl: String?) {
+        if (nowPlayingMedia == mediaUrl) return
+        nowPlayingMedia = mediaUrl
         notifyDataSetChanged()
     }
 
@@ -39,6 +47,7 @@ class SongAdapter(
         val song = songs[position]
         holder.binding.textTitle.text = song.title
         holder.binding.textArtist.text = song.artist
+        bindNowPlayingIndicator(holder.binding.imageNowPlaying, song.data == nowPlayingMedia)
 
         Glide.with(holder.binding.root.context)
             .load(MediaItemFactory.albumArtUri(song.albumId))

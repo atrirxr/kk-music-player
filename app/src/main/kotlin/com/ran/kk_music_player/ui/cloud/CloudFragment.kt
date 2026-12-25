@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ran.kk_music_player.PlayerActivity
@@ -20,6 +21,7 @@ import com.ran.kk_music_player.data.webdav.CredentialStore
 import com.ran.kk_music_player.data.webdav.WebDavClient
 import com.ran.kk_music_player.data.webdav.WebDavSession
 import com.ran.kk_music_player.databinding.FragmentCloudBinding
+import com.ran.kk_music_player.playback.PlayerViewModel
 import com.ran.kk_music_player.ui.adapter.CloudSongAdapter
 import java.io.File
 import java.util.Locale
@@ -41,6 +43,9 @@ class CloudFragment : Fragment(), CloudSongAdapter.OnItemClickListener {
     private var coverRepository: CloudCoverRepository? = null
 
     private lateinit var adapter: CloudSongAdapter
+    private val playerViewModel: PlayerViewModel by lazy {
+        ViewModelProvider(requireActivity())[PlayerViewModel::class.java]
+    }
     private var currentFiles: MutableList<CloudFile> = mutableListOf()
     private var currentPath = "/"
     private var browserShown = false
@@ -66,6 +71,10 @@ class CloudFragment : Fragment(), CloudSongAdapter.OnItemClickListener {
         adapter = CloudSongAdapter(currentFiles, this)
         binding.recyclerViewCloud.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerViewCloud.adapter = adapter
+
+        playerViewModel.uiState.observe(viewLifecycleOwner) { state ->
+            adapter.setNowPlayingMedia(if (state.hasSong) state.mediaUrl else null)
+        }
 
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top

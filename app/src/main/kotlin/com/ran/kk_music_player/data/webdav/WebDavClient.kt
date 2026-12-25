@@ -196,8 +196,8 @@ class WebDavClient(
     suspend fun downloadAudioHeader(filePath: String, maxBytes: Int): ByteArray? =
         readRange(filePath, 0L, maxBytes)?.bytes
 
-    /** 下载小文本文件（如歌词 .lrc），支持 UTF-8 / UTF-16 BOM 与 GB18030 回退解码。 */
-    suspend fun downloadText(filePath: String, maxBytes: Int = 512 * 1024): String? =
+    /** 下载小文件原始字节（如加密 KRC 或 .fia 歌词）。 */
+    suspend fun downloadBytes(filePath: String, maxBytes: Int = 2 * 1024 * 1024): ByteArray? =
         withContext(Dispatchers.IO) {
             val url = if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
                 filePath.toHttpUrlOrNull()?.toString() ?: filePath
@@ -208,7 +208,7 @@ class WebDavClient(
             httpClient.newCall(request).awaitResponse().use { response ->
                 if (response.code != 200) return@withContext null
                 val body = response.body ?: return@withContext null
-                val bytes = body.byteStream().use { input ->
+                body.byteStream().use { input ->
                     val out = ByteArrayOutputStream()
                     val buf = ByteArray(16 * 1024)
                     var total = 0
@@ -220,9 +220,14 @@ class WebDavClient(
                     }
                     out.toByteArray()
                 }
-                decodeTextBytes(bytes)
             }
         }
+
+    /** 下载小文本文件（如歌词 .lrc），支持 UTF-8 / UTF-16 BOM 与 GB18030 回退解码。 */
+    suspend fun downloadText(filePath: String, maxBytes: Int = 512 * 1024): String? {
+        val bytes = downloadBytes(filePath, maxBytes) ?: return null
+        return decodeTextBytes(bytes)
+    }
 
     private fun decodeTextBytes(bytes: ByteArray): String {
         if (bytes.isEmpty()) return ""

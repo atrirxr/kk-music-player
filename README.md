@@ -9,10 +9,12 @@
 
 - **本地音乐** — 通过 MediaStore 扫描设备音频文件（使用 `content://` Uri 播放），按艺术家+专辑排列
 - **WebDAV 云音乐** — OkHttp 原生 PROPFIND 实现（兼容 Alist），支持目录浏览、流式播放、封面预缓存、按歌手/专辑排序、断开即清除会话与加密凭据
-- **云盘内嵌歌词** — 按需 HTTP Range 读取标签，无需下载整首歌曲；支持 MP3 ID3v2 `USLT` / `TXXX`（含 UTF-16 双 BOM、v2.2/v2.4）、FLAC Vorbis `LYRICS`、MP4/M4A `©lyr`；同名 `.lrc` 优先，无歌词时不再误标“纯音乐”
-- **双语歌词** — 同时间戳的原文与译文分离：动态歌词舞台只呈现原文（保留逐字时间轴），标题下方小歌词只呈现译文；无译文时自动隐藏小歌词
+- **本地/云端歌词** — 同目录 sidecar 支持 `.lrc`、`.vtt`、`.ttml`、`.qrc`、`.yrc`、`.krc`、`.fia` 以及翻译歌词 `.t.lrc` / `.t.vtt`，兼容 `track.lrc` 与 `track.mp3.lrc` 命名；同一首歌有多个格式时按设置页“本地歌词格式优先级”选用（`.fia` 始终最优先）。解码支持 UTF-8/UTF-16 BOM、GB18030 回退、Kugou KRC（`krc1` XOR + zlib）与换行归一。
+- **内嵌歌词多轨** — 按需 HTTP Range 读取标签，无需下载整首歌曲；支持 MP3 ID3v2 `USLT` / `TXXX`（含 UTF-16 双 BOM、v2.2/v2.4、多 USLT 原文/翻译识别）、FLAC Vorbis `LYRICS`、MP4/M4A `©lyr`；支持 LX Music `[awlrc:...]` 权威逐字容器，无歌词时不再误标“纯音乐”
+- **歌词解析** — 本地 sidecar 与内嵌歌词依次经来源选择后交给统一解析器：LRC、增强 LRC（逐词时间）、VTT、TTML（逐词/逐行估算、翻译、罗马音、合唱标记）、QRC、YRC、KRC、AWLRC 与 Folia `.fia` 文档；同时间戳原文/译文自动分离并保留逐字时间轴
+- **双语歌词** — 相同（含 1ms 内）时间戳的多行自动合并为原文与译文（兼容分块排列或 `.12`/`.120` 精度差异，并自动分离罗马音）：动态歌词舞台只呈现原文（保留逐字时间轴），标题下方小歌词默认优先显示译文（其次罗马音）。设置页“小歌词无译文时显示原文”开关（默认开启）控制当前行无译文时是否回退显示该行原文，关闭则无译文时自动隐藏小歌词
 - **商籁歌词 PV** — 移植自 Folia 商籁可视化歌词（`ui/sonnet/`），支持 LRC（多时间标签、偏移、逐词时间）与内嵌歌词；7 种分镜排版、镜头跟随与节奏呼吸、MG 几何/粒子装饰、转场与片尾字幕海报，无歌词时回落为 La Folia 五线谱动画
-- **液态玻璃界面** — 高透折射玻璃底栏、标签切换透镜、玻璃滑块、空闲椭圆折叠与滚动隐藏；三层景深雪花背景，省电模式或关闭开关时自动降级
+- **液态玻璃界面** — 高透折射玻璃底栏、标签切换透镜、玻璃滑块、空闲椭圆折叠与滚动隐藏；三层景深雪花背景，省电模式或关闭开关时自动降级；歌曲列表中当前播放歌曲最右侧显示动态 Glass orb 标识
 - **后台播放与通知栏** — Media3 `MediaSessionService` 实现，支持系统媒体控制与 Android 13+ 通知权限
 - **底栏封面入口** — 底部导航栏第 4 位实时显示当前歌曲封面，点击进入播放/歌词二级界面
 - **歌词页手势** — 歌词页不显示顶部返回按钮与短横杠，在歌词舞台中间区域右滑即可返回列表（系统返回手势仍可用）
@@ -24,7 +26,7 @@
 | 项目 | 作者 / 版权 | 许可 | 本项目使用方式 |
 |------|-------------|------|----------------|
 | [shahadot786/android-music-player](https://github.com/shahadot786/android-music-player) | shahadot786 and contributors | Apache-2.0 | 基础项目：沿用本地音乐、Media3 后台播放等架构并重构为 Kotlin |
-| [Folia](https://github.com/chthollyphile/folia-major) | chthollyphile and Folia contributors | AGPL-3.0（[全文](licenses/Folia-AGPL-3.0.txt)） | `ui/sonnet/` 商籁动态歌词 PV 由 `src/components/visualizer/sonnet/` 移植为 Kotlin/Canvas，并新增双语分离与移动端适配 |
+| [Folia](https://github.com/chthollyphile/folia-major) | chthollyphile and Folia contributors | AGPL-3.0（[全文](licenses/Folia-AGPL-3.0.txt)） | `ui/sonnet/` 商籁动态歌词 PV 由 `src/components/visualizer/sonnet/` 移植为 Kotlin/Canvas；`data/lyrics/` 本地歌曲歌词解析管线由 `src/utils/lyrics/` 与 `src/services/localMusicService.ts` 移植，并新增上述双语分离与移动端适配 |
 | [meetube / MeeTube](https://github.com/yashoncode/meetube) | Copyright (C) 2026-present yashoncode | GPL-3.0（[全文](licenses/meetube-GPL-3.0.txt)） | `ui/glass/` 液态玻璃容器、折射底栏、导航透镜、滑块、折叠/隐藏与雪花背景由 Java 移植为 Kotlin |
 | [Kyant backdrop](https://github.com/Kyant0/backdrop) v2.0.0 | © 2025 Kyant | Apache-2.0 | `GlassView.kt` 中圆角矩形折射、色散与镜面高光 AGSL 着色器 |
 
@@ -50,8 +52,8 @@
 设置页还提供“雪花背景”开关（默认开启）：三层景深雪花直接绘制到窗口且不进入玻璃模糊采样层，约 30fps，省电模式、关闭系统动画或切到后台时自动暂停。
 
 底部导航栏支持两类收起/展开方式：
-- **滚动收起、回滚展开**（参考 `NavHider`）：音乐列表向下滚动累计超过 24dp 时底栏滑出屏幕下缘，继续下滑滚动不会被拦截；向上回滚或回到顶部时底栏自然滑回。播放歌词页无列表滚动，底栏隐藏后上滑任意位置即可拉回。
-- **5 秒空闲椭圆收缩**（参考 `NavFold`）：5 秒无操作后收缩为最右侧的 88×61dp 椭圆玻璃外框并显示当前封面；点击椭圆或上滑即可展开。
+- **滚动收起、回滚展开**（参考 `NavHider`）：音乐列表向下滚动累计超过 24dp 记为一次下滑，第二次下滑时底栏滑出屏幕下缘，继续下滑滚动不会被拦截；向上回滚或回到顶部时底栏自然滑回。在底栏上主动下滑同样需连续两次才会收起。播放歌词页无列表滚动，底栏隐藏后上滑任意位置即可拉回。
+- **空闲自动椭圆收缩**（参考 `NavFold`）：无操作达到设定时长后收缩为最右侧的 88×61dp 椭圆玻璃外框并显示当前封面；点击椭圆或上滑即可展开。时长可在设置页拖动滑块自定义（1–60 秒，默认 5 秒）。
 
 ## 安全设计
 
@@ -113,7 +115,7 @@ app/src/main/kotlin/com/ran/kk_music_player/
 ├── data/
 │   ├── model/Song.kt                # 歌曲数据模型
 │   ├── local/LocalMusicRepository.kt# MediaStore 本地曲库仓库
-│   ├── lyrics/                      # 内嵌歌词提取与本地/云端歌词仓库
+│   ├── lyrics/                      # 本地/云端歌词仓库、sidecar 查找、解码、多格式解析与内嵌歌词提取
 │   ├── webdav/                      # WebDAV 客户端、路径工具、会话、队列快照、凭证加密
 │   └── cover/                       # 云端封面提取与专辑去重缓存
 ├── playback/
@@ -132,7 +134,16 @@ app/src/main/kotlin/com/ran/kk_music_player/
 
 ## 版本
 
-当前版本：v2.4 | `applicationId`: `com.ran.kk_music_player`
+当前版本：v2.5 | `applicationId`: `com.ran.kk_music_player`
+
+### v2.5
+
+- 移植 Folia 本地歌曲歌词解析管线：同目录 sidecar 支持 `.lrc`、`.vtt`、`.ttml`、`.qrc`、`.yrc`、`.krc`、`.fia` 与翻译歌词 `.t.lrc` / `.t.vtt`，兼容 `track.lrc` 与 `track.mp3.lrc` 命名；设置页新增“本地歌词格式优先级”，同名多格式按用户顺序选用（`.fia` 始终最优先）
+- 歌词文件解码支持 UTF-8/UTF-16 BOM、GB18030 回退、Kugou KRC（`krc1` XOR + zlib）与换行归一；解析支持 LRC、增强 LRC、VTT、TTML、QRC、YRC、KRC、AWLRC 与 `.fia` 文档，支持逐字时间、原文/译文/罗马音分离及 LX Music `[awlrc:...]` 权威容器；内嵌歌词支持多 USLT/TXXX 原文与翻译识别
+- 修复歌词页标题下译文时有时无：相同时间戳（含分块排列、`.12`/`.120` 精度差异）的多行自动合并为原文与译文，`[offset:]` 同步平移原文与翻译轨
+- 设置页新增“小歌词无译文时显示原文”开关（默认开启）：当前行无译文时回退显示该行原文，关闭则仅显示译文
+- 底部导航栏改为第二次下滑才收起；自动收缩时长改为在设置页自定义（1–60 秒，默认 5 秒）
+- 歌曲列表中当前播放歌曲最右侧显示动态 Glass orb 标识（本地与云端列表均支持）
 
 ### v2.4
 

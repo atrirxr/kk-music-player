@@ -129,6 +129,8 @@ class PlayerActivity : AppCompatActivity() {
         super.onResume()
         playerViewModel.refreshPosition()
         navFold.onResume()
+        binding.sonnetLyrics.captionFallbackOriginal =
+            com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
         navCoverKey = null
         playerViewModel.uiState.value?.let { renderPlayerNavCover(it) }
     }
@@ -209,7 +211,7 @@ class PlayerActivity : AppCompatActivity() {
                         if (kotlin.math.abs(dy) > swipeSlop && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.2f) {
                             val triggered = when {
                                 swipeDownOnBar && dy > 0f -> {
-                                    navFold.hideSlide()
+                                    navFold.onDownSwipe()
                                     true
                                 }
                                 swipeDownOnBar || (slideHiddenAtDown && dy < 0f) -> {
@@ -611,12 +613,19 @@ class PlayerActivity : AppCompatActivity() {
     private fun pushScenesToView(title: String, artist: String) {
         val program = currentProgram ?: return
         val state = playerViewModel.uiState.value
+        binding.sonnetLyrics.captionFallbackOriginal =
+            com.ran.kk_music_player.data.lyrics.LyricPrefs.captionFallbackOriginal(this)
         binding.sonnetLyrics.setProgram(program, currentBuiltScenes, title, artist, currentAlbumName, currentAccentColor)
         binding.sonnetLyrics.updatePlayback(state?.position ?: 0L, state?.isPlaying ?: false)
         if (isInstrumentalLyrics) {
             updateLyricCaption("♪")
         } else {
-            updateLyricCaption(program.activeTranslationAt((state?.position ?: 0L) / 1000.0))
+            updateLyricCaption(
+                program.activeTranslationAt(
+                    (state?.position ?: 0L) / 1000.0,
+                    binding.sonnetLyrics.captionFallbackOriginal
+                )
+            )
         }
     }
 

@@ -281,6 +281,12 @@ class MainActivity : AppCompatActivity() {
                     continue
                 }
                 val listener = object : RecyclerView.OnScrollListener() {
+                    override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                        super.onScrollStateChanged(recyclerView, newState)
+                        if (!::navFold.isInitialized) return
+                        if (newState == RecyclerView.SCROLL_STATE_IDLE) navFold.onScrollEnd()
+                    }
+
                     override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                         super.onScrolled(recyclerView, dx, dy)
                         if (!::navFold.isInitialized) return
@@ -342,7 +348,7 @@ class MainActivity : AppCompatActivity() {
                         val dy = ev.rawY - swipeStartY
                         if (kotlin.math.abs(dy) > swipeSlop && kotlin.math.abs(dy) > kotlin.math.abs(dx) * 1.2f) {
                             val gestureAction: (() -> Unit)? = when {
-                                swipeDownOnBar && dy > 0f -> { { navFold.hideSlide() } }
+                                swipeDownOnBar && dy > 0f -> { { navFold.onDownSwipe() } }
                                 swipeDownOnBar -> { { navFold.beginGestureShow() } }
                                 else -> null
                             }

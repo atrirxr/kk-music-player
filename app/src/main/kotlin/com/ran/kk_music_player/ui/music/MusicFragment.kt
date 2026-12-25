@@ -15,12 +15,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.ran.kk_music_player.PlayerActivity
 import com.ran.kk_music_player.data.local.LocalMusicRepository
 import com.ran.kk_music_player.data.model.Song
 import com.ran.kk_music_player.databinding.FragmentMusicBinding
+import com.ran.kk_music_player.playback.PlayerViewModel
 import com.ran.kk_music_player.ui.adapter.SongAdapter
 import kotlinx.coroutines.launch
 
@@ -31,6 +33,9 @@ class MusicFragment : Fragment(), SongAdapter.OnItemClickListener {
 
     private var songList: List<Song> = emptyList()
     private lateinit var adapter: SongAdapter
+    private val playerViewModel: PlayerViewModel by lazy {
+        ViewModelProvider(requireActivity())[PlayerViewModel::class.java]
+    }
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -50,6 +55,10 @@ class MusicFragment : Fragment(), SongAdapter.OnItemClickListener {
         adapter = SongAdapter(emptyList(), this)
         binding.recyclerViewSongs.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerViewSongs.adapter = adapter
+
+        playerViewModel.uiState.observe(viewLifecycleOwner) { state ->
+            adapter.setNowPlayingMedia(if (state.hasSong) state.mediaUrl else null)
+        }
 
         val dp = resources.displayMetrics.density
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->

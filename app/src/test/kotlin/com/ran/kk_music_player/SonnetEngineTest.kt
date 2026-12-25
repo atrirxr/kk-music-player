@@ -149,4 +149,19 @@ class SonnetEngineTest {
         assertEquals("Can you hear me", program.activeLineTextAt(4.0))
         assertEquals(null, program.activeTranslationAt(4.0))
     }
+
+    @Test
+    fun captionFallbackShowsOriginalOnlyWhenEnabledAndLineIsActive() {
+        val lines = listOf(
+            com.ran.kk_music_player.ui.sonnet.SonnetLine(0.5, 2.5, "大袈裟に泣いて", translation = "不必低声轻泣"),
+            com.ran.kk_music_player.ui.sonnet.SonnetLine(3.0, 5.0, "Dear Mr「F」"),
+            com.ran.kk_music_player.ui.sonnet.SonnetLine(6.0, 8.0, "......")
+        )
+        val program = SonnetProgramCompiler.compile(lines, "caption-fallback")
+        assertEquals("不必低声轻泣", program.activeTranslationAt(1.0, fallbackOriginal = true))
+        assertEquals(null, program.activeTranslationAt(4.0))
+        assertEquals("Dear Mr「F」", program.activeTranslationAt(4.0, fallbackOriginal = true))
+        assertEquals(null, program.activeTranslationAt(6.5, fallbackOriginal = true))
+        assertEquals(null, program.activeTranslationAt(2.8, fallbackOriginal = true))
+    }
 }

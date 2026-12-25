@@ -24,7 +24,8 @@ data class SonnetLine(
     val text: String,
     val words: List<LyricWord> = emptyList(),
     val isChorus: Boolean = false,
-    val translation: String? = null
+    val translation: String? = null,
+    val romanization: String? = null
 )
 
 data class GraphemeTiming(val char: String, val startTime: Double, val endTime: Double)
@@ -103,9 +104,15 @@ data class SonnetProgram(
         return if (time <= line.endTime) line.text else null
     }
 
-    fun activeTranslationAt(time: Double): String? {
+    fun activeTranslationAt(time: Double, fallbackOriginal: Boolean = false): String? {
         val line = activeLineAt(time) ?: return null
-        return if (time <= line.endTime) line.translation?.takeIf { it.isNotBlank() } else null
+        if (time > line.endTime) return null
+        line.translation?.takeIf { it.isNotBlank() }?.let { return it }
+        line.romanization?.takeIf { it.isNotBlank() }?.let { return it }
+        if (!fallbackOriginal) return null
+        val text = line.text.trim()
+        if (text.isEmpty() || text == "......") return null
+        return text
     }
 }
 

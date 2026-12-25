@@ -30,7 +30,7 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners
 import com.ran.kk_music_player.R
 
 /**
- * 空闲折叠（参考 meetube NavFold 的单片玻璃形变）：无操作 IDLE_MS 后，
+ * 空闲折叠（参考 meetube NavFold 的单片玻璃形变）：无操作达到设置的空闲时长后，
  * 底栏保持同一个玻璃外框连续收缩成右侧椭圆胶囊（内容先淡出，椭圆玻璃外框始终可见，
  * 歌曲封面随后淡入居中）。点击椭圆重新弹性展开回完整导航栏。
  */
@@ -54,6 +54,8 @@ class NavFold(
     private var targetCollapsed = false
     private var slideHidden = false
     private var gestureHold = false
+    private var downScrollCount = 0
+    private var downScrollCounted = false
     private var travel = 0
     private val slopPx = Math.round(24f * dp)
     private val touchLoc = IntArray(2)
@@ -128,6 +130,7 @@ class NavFold(
 
     fun onResume() {
         active = true
+        resetDownScroll()
         if (slideHidden) {
             slideHidden = false
             slideAnimatingIn = false
@@ -151,19 +154,19 @@ class NavFold(
         cancelAnimator()
     }
 
-    /** 任意用户触摸/按键动作调用，重置 5 秒计时。 */
+    /** 任意用户触摸/按键动作调用，重置空闲计时。 */
     fun poke() {
         if (!active || slideHidden) return
         bar.removeCallbacks(idleRunnable)
         if (!targetCollapsed) {
-            bar.postDelayed(idleRunnable, IDLE_MS)
+            bar.postDelayed(idleRunnable, NavPrefs.idleMs(bar.context))
         }
     }
 
     private fun scheduleIdle() {
         bar.removeCallbacks(idleRunnable)
         if (active && !targetCollapsed && !slideHidden) {
-            bar.postDelayed(idleRunnable, IDLE_MS)
+            bar.postDelayed(idleRunnable, NavPrefs.idleMs(bar.context))
         }
     }
 
@@ -191,20 +194,49 @@ class NavFold(
         return px >= left && px <= right && py >= top && py <= bottom
     }
 
-    /** meetube NavHider：列表向下滚动累计超过 24dp 滑出底栏，反向累计超过 24dp 或回到顶部滑回。 */
+    /** 列表向下滚动累计超过 24dp 记为一次下滑，第二次下滑才滑出底栏；向上回滚或回到顶部滑回。 */
     fun onScroll(dy: Int, atTop: Boolean) {
         if (atTop && !gestureHold) {
             travel = 0
+            resetDownScroll()
             showSlide()
             return
         }
         if (dy == 0 || gestureHold) return
         travel = if (dy.sign == travel.sign || travel == 0) travel + dy else dy
         if (travel > slopPx) {
-            hideSlide()
+            if (!downScrollCounted) {
+                downScrollCounted = true
+                if (consumeDownScroll()) hideSlide()
+            }
         } else if (travel < -slopPx) {
+            resetDownScroll()
             showSlide()
         }
+    }
+
+    /** 一次列表滚动手势结束，下一次下滑重新计数。 */
+    fun onScrollEnd() {
+        downScrollCounted = false
+    }
+
+    /** 在底栏上主动下滑：同样累计两次才收起。 */
+    fun onDownSwipe() {
+        if (consumeDownScroll()) hideSlide()
+    }
+
+    private fun consumeDownScroll(): Boolean {
+        downScrollCount++
+        if (downScrollCount >= REQUIRED_DOWN_SCROLLS) {
+            resetDownScroll()
+            return true
+        }
+        return false
+    }
+
+    private fun resetDownScroll() {
+        downScrollCount = 0
+        downScrollCounted = false
     }
 
     /** 隐藏态上滑手势开始：拉回底栏并在本次手势期间锁定不被列表滚动再次隐藏。 */
@@ -224,6 +256,7 @@ class NavFold(
     /** 下滑收起：整条玻璃底栏沿 translationY 滑出屏幕下缘（布局位置不变，下方内容不上移）。 */
     fun hideSlide() {
         bar.removeCallbacks(idleRunnable)
+        resetDownScroll()
         if (slideHidden) return
         slideHidden = true
         slideAnimatingIn = false
@@ -236,8 +269,9 @@ class NavFold(
             .setDuration(SLIDE_MS).setInterpolator(DecelerateInterpolator()).start()
     }
 
-    /** 上滑展开：滑回屏幕内；若此前处于 5 秒空闲椭圆收缩态，同时展开回完整导航栏。 */
+    /** 上滑展开：滑回屏幕内；若此前处于空闲椭圆收缩态，同时展开回完整导航栏。 */
     fun showSlide() {
+        resetDownScroll()
         val wasHidden = slideHidden
         slideHidden = false
         travel = 0
@@ -283,6 +317,7 @@ class NavFold(
         }
         val wasCollapsed = targetCollapsed || animator != null
         targetCollapsed = false
+        resetDownScroll()
         bar.removeCallbacks(idleRunnable)
         if (!wasCollapsed) {
             scheduleIdle()
@@ -393,7 +428,7 @@ class NavFold(
     private fun clamp01(v: Float): Float = maxOf(0f, minOf(1f, v))
 
     companion object {
-        const val IDLE_MS = 5000L
+        private const val REQUIRED_DOWN_SCROLLS = 2
         private const val SLIDE_MS = 220L
         private const val COLLAPSED_W_DP = 88f
         private const val COVER_SIZE_DP = 38f

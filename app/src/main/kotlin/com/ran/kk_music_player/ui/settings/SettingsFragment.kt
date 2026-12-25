@@ -7,12 +7,17 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.ran.kk_music_player.R
+import com.ran.kk_music_player.data.lyrics.LyricPrefs
 import com.ran.kk_music_player.databinding.FragmentSettingsBinding
 import com.ran.kk_music_player.ui.glass.Glass
 import com.ran.kk_music_player.ui.glass.HomeEffectView
+import com.ran.kk_music_player.ui.glass.NavPrefs
 
 class SettingsFragment : Fragment() {
 
@@ -34,7 +39,124 @@ class SettingsFragment : Fragment() {
         setupVolumeControl()
         setupLiquidGlassSwitch()
         setupSnowEffectSwitch()
+        setupLyricFormatOrder()
+        setupLyricCaptionFallbackSwitch()
+        setupNavIdleControl()
         binding.aboutSection.setOnClickListener { showAboutDialog() }
+    }
+
+    private fun setupLyricCaptionFallbackSwitch() {
+        val switch = binding.switchLyricCaptionFallback
+        suppressSwitchCallback = true
+        switch.isChecked = LyricPrefs.captionFallbackOriginal(requireContext())
+        suppressSwitchCallback = false
+        switch.setOnCheckedChangeListener { _, isChecked ->
+            if (suppressSwitchCallback) return@setOnCheckedChangeListener
+            LyricPrefs.setCaptionFallbackOriginal(requireContext(), isChecked)
+        }
+    }
+
+    private fun setupLyricFormatOrder() {
+        updateLyricFormatOrderSubtitle()
+        binding.lyricFormatOrderSection.setOnClickListener { showLyricFormatOrderDialog() }
+    }
+
+    private fun updateLyricFormatOrderSubtitle() {
+        val ctx = context ?: return
+        val first = LyricPrefs.formatOrder(ctx).firstOrNull() ?: "lrc"
+        _binding?.tvLyricFormatOrderSubtitle?.text =
+            getString(R.string.lyric_format_order_subtitle, ".$first")
+    }
+
+    private fun showLyricFormatOrderDialog() {
+        val ctx = context ?: return
+        val dp = resources.displayMetrics.density
+        val order = LyricPrefs.formatOrder(ctx).toMutableList()
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * dp).toInt(), (8 * dp).toInt(), (20 * dp).toInt(), 0)
+        }
+        val hint = TextView(ctx).apply {
+            text = getString(R.string.lyric_format_order_hint)
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(ctx, R.color.glass_on_surface_secondary))
+            setPadding(0, 0, 0, (8 * dp).toInt())
+        }
+        container.addView(hint)
+        val rows = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        container.addView(rows)
+
+        fun renderRows() {
+            rows.removeAllViews()
+            order.forEachIndexed { index, format ->
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(0, (4 * dp).toInt(), 0, (4 * dp).toInt())
+                }
+                val label = TextView(ctx).apply {
+                    text = ".$format"
+                    textSize = 16f
+                    setTextColor(ContextCompat.getColor(ctx, R.color.glass_on_surface))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                fun actionButton(text: String, description: String, enabled: Boolean, onClick: () -> Unit): TextView =
+                    TextView(ctx).apply {
+                        this.text = text
+                        textSize = 20f
+                        gravity = android.view.Gravity.CENTER
+                        contentDescription = description
+                        setTextColor(ContextCompat.getColor(ctx, R.color.glass_on_surface))
+                        alpha = if (enabled) 1f else 0.25f
+                        isEnabled = enabled
+                        layoutParams = LinearLayout.LayoutParams((44 * dp).toInt(), (44 * dp).toInt())
+                        setOnClickListener { if (isEnabled) onClick() }
+                    }
+
+                row.addView(label)
+                row.addView(actionButton("↑", getString(R.string.lyric_format_order_move_up), index > 0) {
+                    val item = order.removeAt(index)
+                    order.add(index - 1, item)
+                    LyricPrefs.setFormatOrder(ctx, order)
+                    updateLyricFormatOrderSubtitle()
+                    renderRows()
+                })
+                row.addView(actionButton("↓", getString(R.string.lyric_format_order_move_down), index < order.lastIndex) {
+                    val item = order.removeAt(index)
+                    order.add(index + 1, item)
+                    LyricPrefs.setFormatOrder(ctx, order)
+                    updateLyricFormatOrderSubtitle()
+                    renderRows()
+                })
+                rows.addView(row)
+            }
+        }
+        renderRows()
+
+        AlertDialog.Builder(ctx)
+            .setTitle(R.string.lyric_format_order_dialog_title)
+            .setView(container)
+            .setPositiveButton("确定", null)
+            .show()
+    }
+
+    private fun setupNavIdleControl() {
+        val seek = binding.seekBarNavIdle
+        val initial = NavPrefs.idleSeconds(requireContext())
+        seek.max = NavPrefs.MAX_IDLE_SECONDS
+        seek.progress = initial
+        binding.tvNavIdleValue.text = getString(R.string.nav_idle_value, initial)
+        seek.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val seconds = progress.coerceIn(NavPrefs.MIN_IDLE_SECONDS, NavPrefs.MAX_IDLE_SECONDS)
+                if (fromUser && seconds != progress) seekBar?.progress = seconds
+                _binding?.tvNavIdleValue?.text = getString(R.string.nav_idle_value, seconds)
+                if (fromUser) NavPrefs.setIdleSeconds(requireContext(), seconds)
+            }
+
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) = Unit
+        })
     }
 
     private fun setupSnowEffectSwitch() {
